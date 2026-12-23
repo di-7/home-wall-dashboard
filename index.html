@@ -484,6 +484,41 @@
       color: var(--accent);
     }
 
+    .cal-cell.has-event:not(.today) {
+      background: var(--event-bg, rgba(244, 185, 82, 0.2));
+      border-color: var(--event-color, #f4b952);
+      color: var(--panel-text);
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    .cal-cell.has-event.today {
+      box-shadow:
+        0 0 0 2px var(--event-color, #f4b952),
+        0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .cal-cell.has-event.selected:not(.today) {
+      background: var(--event-color, #f4b952);
+      color: var(--event-ink, #14120e);
+      border-color: var(--panel-text);
+    }
+
+    .cal-event-pip {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      min-width: 6px;
+      height: 6px;
+      background: var(--event-color, #f4b952);
+      border: 1px solid var(--panel-card);
+      pointer-events: none;
+    }
+
+    .cal-cell.selected.has-event:not(.today) .cal-event-pip {
+      background: var(--event-ink, #14120e);
+      border-color: var(--event-color, #f4b952);
+    }
+
     .cal-dot {
       position: absolute;
       bottom: 2px;
@@ -497,13 +532,138 @@
     }
 
     .cal-meta {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: var(--panel-muted);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-top: 8px;
+      padding-top: 7px;
       border-top: 2px dashed var(--panel-line);
+    }
+
+    .cal-events {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 82px;
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--event-color, #f4b952) var(--panel-card);
+    }
+
+    .cal-events:empty {
+      display: none;
+    }
+
+    .cal-ev-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 7px;
+      background: var(--panel-card);
+      border: 2px solid var(--event-color, #f4b952);
+      font-size: 0.72rem;
+      line-height: 1.25;
+      color: var(--panel-text);
+      animation: taskPop 220ms steps(4, end);
+    }
+
+    .cal-ev-time {
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 1px 4px;
+      background: var(--event-color, #f4b952);
+      color: var(--event-ink, #14120e);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cal-ev-title {
+      flex: 1;
+      min-width: 0;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cal-ev-del {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--panel-muted);
+      font-family: var(--pixel-font);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 3px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .cal-ev-del:hover {
+      color: var(--danger);
+    }
+
+    /* Live Today Event Banner inside scene viewport */
+    .today-event-banner {
+      position: absolute;
+      bottom: 10px;
+      left: 14px;
+      right: 14px;
+      max-width: calc(100% - 28px);
+      width: fit-content;
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: rgba(10, 14, 22, 0.82);
+      border: 2px solid var(--event-color, #f4b952);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
+      color: var(--panel-text);
+      font-family: var(--pixel-font);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      animation: taskPop 280ms steps(4, end);
+    }
+
+    .today-event-banner[hidden] {
+      display: none;
+    }
+
+    .today-event-banner::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      background: var(--event-color, #f4b952);
+      flex-shrink: 0;
+      animation: pixBlink 1.3s steps(2, end) infinite;
+    }
+
+    .today-ev-tag {
+      color: var(--event-color, #f4b952);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    .today-ev-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 340px;
+    }
+
+    .today-ev-more {
+      font-size: 0.64rem;
+      padding: 1px 5px;
+      background: var(--event-color, #f4b952);
+      color: var(--event-ink, #14120e);
+      white-space: nowrap;
     }
 
     /* To-Do List */
@@ -1084,6 +1244,7 @@
           </div>
 
           <div class="scene-tip" id="sceneTip">Tap water to ripple · Drag bar below to scrub hours</div>
+          <button class="today-event-banner" id="todayEventBanner" type="button" hidden title="Jump to today's events"></button>
         </div>
 
         <div class="scene-bar">
@@ -1123,6 +1284,7 @@
           <div class="cal-grid" id="calGrid"></div>
 
           <div class="cal-meta" id="calMeta"></div>
+          <div class="cal-events" id="calEvents"></div>
         </section>
 
         <!-- To-Do List -->
@@ -1138,7 +1300,7 @@
           <ul class="todo-list" id="todoList"></ul>
 
           <div class="todo-hint">
-            Voice commands: <strong>“Buy milk”</strong>, <strong>“Clear done”</strong>, <strong>“What’s the weather?”</strong>.
+            Try: <strong>“Buy milk”</strong>, <strong>“Add dentist on Dec 25 at 4 pm”</strong>, <strong>“Weather”</strong>.
           </div>
         </section>
       </aside>
@@ -1432,6 +1594,7 @@
       };
 
       const STORAGE_TODOS = "pixel_home_todos_v2";
+      const STORAGE_EVENTS = "pixel_home_events_v1";
       const STORAGE_MODE = "pixel_home_scene_mode_v2";
       const STORAGE_LOC = "pixel_home_weather_loc_v1";
       const STORAGE_WEATHER = "pixel_home_weather_cache_v1";
@@ -1506,21 +1669,25 @@
         { id: "p-3", text: "Pay electricity bill", done: false, via: "ADDED TODAY" }
       ]);
 
+      // Scheduled calendar events: [{ id, date: "YYYY-MM-DD", title, time?: "7:00 PM", via }]
+      let events = loadJSON(STORAGE_EVENTS, []);
+
       const now0 = new Date();
       let calYear = now0.getFullYear();
       let calMonth = now0.getMonth();
       let selectedDateKey = dateKey(now0);
+      let lastSeenTodayKey = dateKey(now0);
 
       // Voice state
       let recognition = null;
       let isListening = false;
       let bubbleTimer = null;
       const DEMO_PHRASES = [
+        "Add family dinner on December 25 at 7 pm",
+        "Add plumber visit tomorrow at 10 am",
         "Buy milk and eggs",
-        "Check water purifier",
-        "Call electrician tomorrow",
         "What's the weather",
-        "Lock the back door"
+        "Add dentist appointment today at 5 pm"
       ];
       let demoIdx = 0;
 
@@ -1720,6 +1887,14 @@
         r.setProperty("--accent", p.accent);
         r.setProperty("--accent-dark", p.accentDark);
         r.setProperty("--accent-ink", p.accentInk);
+        // Specialized event highlight distinct from the active sky accent
+        const evCol = key === "evening" || key === "morning" ? "#7fd1b9" : "#f4b952";
+        const evBg = key === "evening" || key === "morning"
+          ? "rgba(127, 209, 185, 0.18)"
+          : "rgba(244, 185, 82, 0.20)";
+        r.setProperty("--event-color", evCol);
+        r.setProperty("--event-bg", evBg);
+        r.setProperty("--event-ink", "#12151c");
         drawDitherBackdrop(p.outerBg, p.outerDot);
       }
 
@@ -2372,6 +2547,16 @@
 
         document.getElementById("hudLiveBadge").textContent =
           scrubHour !== null ? "PREVIEW" : (sceneMode === "auto" ? "LIVE" : targetKey.toUpperCase());
+
+        // Auto-refresh calendar & live today-event banner immediately when midnight passes
+        const curTodayKey = dateKey(now);
+        if (curTodayKey !== lastSeenTodayKey) {
+          lastSeenTodayKey = curTodayKey;
+          selectedDateKey = curTodayKey;
+          calYear = now.getFullYear();
+          calMonth = now.getMonth();
+          renderCalendar();
+        }
       }
 
       /* ============================================================
@@ -2533,6 +2718,39 @@
       const WDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
       document.getElementById("calWeekdays").innerHTML = WDAYS.map((w) => `<div class="cal-wd">${w}</div>`).join("");
 
+      function getEventsForDate(k) {
+        return events.filter((ev) => ev.date === k);
+      }
+
+      function renderTodayEventBanner() {
+        const banner = document.getElementById("todayEventBanner");
+        const tip = document.getElementById("sceneTip");
+        const todayKey = dateKey(new Date());
+        const todays = getEventsForDate(todayKey);
+
+        if (!todays.length) {
+          banner.hidden = true;
+          tip.hidden = false;
+          return;
+        }
+
+        const first = todays[0];
+        const extra = todays.length > 1 ? `<span class="today-ev-more">+${todays.length - 1}</span>` : "";
+        const timePart = first.time ? `${esc(first.time)} · ` : "";
+        banner.innerHTML = `
+          <span class="today-ev-tag">TODAY</span>
+          <span class="today-ev-text">${timePart}${esc(first.title)}</span>
+          ${extra}`;
+        banner.hidden = false;
+        tip.hidden = true;
+      }
+
+      function deleteEvent(id) {
+        events = events.filter((ev) => ev.id !== id);
+        saveJSON(STORAGE_EVENTS, events);
+        renderCalendar();
+      }
+
       function renderCalendar() {
         const first = new Date(calYear, calMonth, 1);
         const startDay = first.getDay();
@@ -2574,21 +2792,60 @@
           month: "short",
           day: "numeric"
         }).toUpperCase();
+        const dayEvents = getEventsForDate(selectedDateKey);
         const leftCount = todos.filter((t) => !t.done).length;
+        const rightMeta = dayEvents.length
+          ? `${dayEvents.length} EVENT${dayEvents.length === 1 ? "" : "S"}`
+          : `${leftCount} ACTIVE`;
         document.getElementById("calMeta").innerHTML = `
           <span>${selectedDateKey === todayKey ? "TODAY · " : ""}${selLabel}</span>
-          <span>${leftCount} ACTIVE</span>`;
+          <span>${rightMeta}</span>`;
+
+        const evBox = document.getElementById("calEvents");
+        if (!dayEvents.length) {
+          evBox.innerHTML = "";
+        } else {
+          evBox.innerHTML = dayEvents
+            .map((ev) => {
+              const badge = ev.time ? `<span class="cal-ev-time">${esc(ev.time)}</span>` : "";
+              return `
+                <div class="cal-ev-item" data-id="${esc(ev.id)}">
+                  ${badge}
+                  <span class="cal-ev-title" title="${esc(ev.title)}">${esc(ev.title)}</span>
+                  <button class="cal-ev-del" type="button" aria-label="Delete event">×</button>
+                </div>`;
+            })
+            .join("");
+          evBox.querySelectorAll(".cal-ev-item").forEach((row) => {
+            row.querySelector(".cal-ev-del").addEventListener("click", () => deleteEvent(row.dataset.id));
+          });
+        }
+
+        renderTodayEventBanner();
       }
 
       function makeCell(d, num, other, todayKey) {
         const k = dateKey(d);
+        const dayEvents = getEventsForDate(k);
         const cls = ["cal-cell"];
         if (other) cls.push("other");
         if (k === todayKey) cls.push("today");
         if (k === selectedDateKey) cls.push("selected");
+        if (dayEvents.length) cls.push("has-event");
         const dot = k === todayKey ? `<span class="cal-dot"></span>` : "";
-        return `<button class="${cls.join(" ")}" type="button" data-date="${k}">${num}${dot}</button>`;
+        const pip = dayEvents.length
+          ? `<span class="cal-event-pip" title="${dayEvents.length} event(s)"></span>`
+          : "";
+        return `<button class="${cls.join(" ")}" type="button" data-date="${k}">${num}${pip}${dot}</button>`;
       }
+
+      document.getElementById("todayEventBanner").addEventListener("click", () => {
+        const t = new Date();
+        calYear = t.getFullYear();
+        calMonth = t.getMonth();
+        selectedDateKey = dateKey(t);
+        renderCalendar();
+      });
 
       function renderTodos() {
         const list = document.getElementById("todoList");
@@ -2654,11 +2911,162 @@
         renderTodos();
       }
 
+      /* Natural-language voice date & time parser for calendar events */
+      const MONTH_MAP = {
+        jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2,
+        apr: 3, april: 3, may: 4, jun: 5, june: 5, jul: 6, july: 6,
+        aug: 7, august: 7, sep: 8, sept: 8, september: 8,
+        oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11
+      };
+      const WDAY_MAP = {
+        sun: 0, sunday: 0, mon: 1, monday: 1, tue: 2, tues: 2, tuesday: 2,
+        wed: 3, wednesday: 3, thu: 4, thur: 4, thurs: 4, thursday: 4,
+        fri: 5, friday: 5, sat: 6, saturday: 6
+      };
+
+      function parseEventCommand(rawInput) {
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        let text = rawInput.trim();
+        let targetDate = null;
+        let matchedTime = "";
+
+        const strip = (matchStr) => {
+          text = text.replace(matchStr, " ").replace(/\s{2,}/g, " ").trim();
+        };
+
+        // 1. Optional spoken time: "at 7 pm", "at 10:30 am", "at 6pm"
+        const timeRe = /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b/i;
+        const tm = text.match(timeRe);
+        if (tm) {
+          let hr = Number(tm[1]);
+          const min = tm[2] || "00";
+          const ap = tm[3].replace(/\./g, "").toUpperCase();
+          if (hr >= 1 && hr <= 12) {
+            matchedTime = `${hr}:${min} ${ap}`;
+            strip(tm[0]);
+          }
+        }
+
+        const monthNames = Object.keys(MONTH_MAP).join("|");
+        const wdayNames = Object.keys(WDAY_MAP).join("|");
+
+        // 2a. Explicit ISO YYYY-MM-DD
+        let m = text.match(/\b(?:on\s+)?(\d{4})-(\d{1,2})-(\d{1,2})\b/i);
+        if (m) {
+          const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+          if (!Number.isNaN(dt.getTime())) { targetDate = dt; strip(m[0]); }
+        }
+
+        // 2b. "on December 25[, 2026]" / "on Dec 25th"
+        if (!targetDate) {
+          m = text.match(new RegExp(`\\b(?:on\\s+)?(${monthNames})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(\\d{4}))?\\b`, "i"));
+          if (m) {
+            const mo = MONTH_MAP[m[1].toLowerCase()];
+            const day = Number(m[2]);
+            let yr = m[3] ? Number(m[3]) : now.getFullYear();
+            let dt = new Date(yr, mo, day);
+            if (!m[3] && dt < todayStart) dt = new Date(yr + 1, mo, day);
+            if (dt.getMonth() === mo && dt.getDate() === day) { targetDate = dt; strip(m[0]); }
+          }
+        }
+
+        // 2c. "on 25th December [2026]" / "on 5 Jan"
+        if (!targetDate) {
+          m = text.match(new RegExp(`\\b(?:on\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${monthNames})(?:,?\\s*(\\d{4}))?\\b`, "i"));
+          if (m) {
+            const day = Number(m[1]);
+            const mo = MONTH_MAP[m[2].toLowerCase()];
+            let yr = m[3] ? Number(m[3]) : now.getFullYear();
+            let dt = new Date(yr, mo, day);
+            if (!m[3] && dt < todayStart) dt = new Date(yr + 1, mo, day);
+            if (dt.getMonth() === mo && dt.getDate() === day) { targetDate = dt; strip(m[0]); }
+          }
+        }
+
+        // 2d. Numeric date "on 28/12" or "28/12/2026" (day-first by default, flips if second > 12)
+        if (!targetDate) {
+          m = text.match(/\b(?:on\s+)?(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/i);
+          if (m) {
+            let a = Number(m[1]), b = Number(m[2]);
+            let yr = m[3] ? Number(m[3]) : now.getFullYear();
+            if (yr < 100) yr += 2000;
+            const day = b > 12 && a <= 12 ? b : a;
+            const mo = (b > 12 && a <= 12 ? a : b) - 1;
+            if (mo >= 0 && mo <= 11 && day >= 1 && day <= 31) {
+              let dt = new Date(yr, mo, day);
+              if (!m[3] && dt < todayStart) dt = new Date(yr + 1, mo, day);
+              if (dt.getMonth() === mo && dt.getDate() === day) { targetDate = dt; strip(m[0]); }
+            }
+          }
+        }
+
+        // 2e. Relative "today" / "tomorrow"
+        if (!targetDate) {
+          m = text.match(/\b(?:on\s+)?(today|tomorrow)\b/i);
+          if (m) {
+            const dt = new Date(todayStart);
+            if (m[1].toLowerCase() === "tomorrow") dt.setDate(dt.getDate() + 1);
+            targetDate = dt;
+            strip(m[0]);
+          }
+        }
+
+        // 2f. Weekday "on Friday" / "next Monday"
+        if (!targetDate) {
+          m = text.match(new RegExp(`\\b(?:on\\s+|this\\s+|next\\s+)?(${wdayNames})\\b`, "i"));
+          if (m) {
+            const want = WDAY_MAP[m[1].toLowerCase()];
+            let diff = (want - todayStart.getDay() + 7) % 7;
+            if (diff === 0 && /\bnext\b/i.test(m[0])) diff = 7;
+            const dt = new Date(todayStart);
+            dt.setDate(dt.getDate() + diff);
+            targetDate = dt;
+            strip(m[0]);
+          }
+        }
+
+        // 2g. Ordinal day only "on the 28th" / "on 30th"
+        if (!targetDate) {
+          m = text.match(/\bon\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b/i);
+          if (m) {
+            const day = Number(m[1]);
+            if (day >= 1 && day <= 31) {
+              let dt = new Date(now.getFullYear(), now.getMonth(), day);
+              if (dt < todayStart) dt = new Date(now.getFullYear(), now.getMonth() + 1, day);
+              targetDate = dt;
+              strip(m[0]);
+            }
+          }
+        }
+
+        if (!targetDate) return null;
+
+        // Clean leftover leading/trailing event boilerplate to isolate the event title
+        const title = text
+          .replace(/^(hey|ok|okay|please)\s+/i, "")
+          .replace(/^(add|create|schedule|set|mark|book|put)\s+(an?\s+)?(event|reminder|date)\s+/i, "")
+          .replace(/^(add|create|schedule|set|mark|book|put)\s+(an?\s+)?/i, "")
+          .replace(/^(remind me|reminder)\s+(to\s+|about\s+|for\s+)?/i, "")
+          .replace(/^(event|calendar)\s*[:\-]?\s*/i, "")
+          .replace(/\b(to|on|for)\s+(my\s+)?calendar\b/i, "")
+          .replace(/^[:,\-–\s]+|[:,\-–\s]+$/g, "")
+          .replace(/^(to|for|about)\s+/i, "")
+          .replace(/[.!?]+$/, "")
+          .trim();
+
+        return {
+          date: dateKey(targetDate),
+          dateObj: targetDate,
+          time: matchedTime,
+          title: title ? title.charAt(0).toUpperCase() + title.slice(1) : "Scheduled event"
+        };
+      }
+
       function handleVoiceCommand(rawText, sourceLabel = "VOICE") {
         const cleaned = rawText
           .trim()
           .replace(/^(hey|ok|okay|please)\s+/i, "")
-          .replace(/^(add|remind me to|put on (my )?(to[- ]?do|list)|new task|to[- ]?do)\s+/i, "")
           .replace(/[.!?]+$/, "")
           .trim();
 
@@ -2690,8 +3098,37 @@
           return;
         }
 
+        // Check if the spoken command specifies a date -> schedule a Calendar Event!
+        const parsedEv = parseEventCommand(cleaned);
+        if (parsedEv) {
+          events.push({
+            id: `ev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            date: parsedEv.date,
+            title: parsedEv.title,
+            time: parsedEv.time,
+            via: sourceLabel
+          });
+          saveJSON(STORAGE_EVENTS, events);
+
+          // Jump the calendar straight to that marked date so the user sees it light up!
+          calYear = parsedEv.dateObj.getFullYear();
+          calMonth = parsedEv.dateObj.getMonth();
+          selectedDateKey = parsedEv.date;
+          renderCalendar();
+
+          const shortDate = parsedEv.dateObj
+            .toLocaleDateString(undefined, { month: "short", day: "numeric" })
+            .toUpperCase();
+          const tSuffix = parsedEv.time ? ` · ${parsedEv.time}` : "";
+          showBubble(`EVENT ${shortDate}: “${parsedEv.title}”${tSuffix}`, 4000);
+          return;
+        }
+
+        const taskText = cleaned
+          .replace(/^(add|remind me to|put on (my )?(to[- ]?do|list)|new task|to[- ]?do)\s+/i, "")
+          .trim();
         const timeLabel = new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toUpperCase();
-        const text = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+        const text = taskText ? taskText.charAt(0).toUpperCase() + taskText.slice(1) : cleaned;
         todos.unshift({
           id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           text,

@@ -15,7 +15,8 @@ Once GitHub Pages builds, open:
 - **Chunky bitmap clock:** Drawn pixel-by-pixel with rolling minute transitions and deep shadows for wall legibility.
 - **Adaptive width layout:** Scene + Calendar/To-Do side by side on landscape tablets and wide displays; wide Scene + 2-column side-by-side Calendar & To-Do on medium widths.
 - **Tap & Speak voice mic (bottom center):** Uses the browser Web Speech API (native in Edge/Chrome on Windows) — no typing needed:
-  - *"Buy milk and eggs"* → adds task
+  - *"Buy milk and eggs"* → adds a to-do task
+  - *"Add family dinner on December 25 at 7 pm"* → schedules a **calendar event**, marks that date in a specialized highlight color, and displays it inline when clicked (plus automatically lights up a **TODAY** event banner on the live dashboard when that date arrives!)
   - *"Clear done"* → removes completed tasks
   - *"What's the weather?"* → reads live temp, sky condition, and rain chance
   - *"Refresh weather"* → forces a weather refresh
