@@ -1,0 +1,3108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Home Wall Dashboard · Living Pixel Edition</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23181728'/%3E%3Crect x='5' y='4' width='6' height='8' fill='%23ffe6a8'/%3E%3Crect x='4' y='5' width='8' height='6' fill='%23ffe6a8'/%3E%3C/svg%3E" />
+  <meta name="description" content="Animated Bayer-dithered pixel-art wall dashboard with live Morning, Noon, Evening, Night, and Rain scenes, scrubbable 24-hour timeline, calendar, persistent to-do list, and bottom-center voice mic." />
+  <style>
+    /* ============================================================
+       RETRO PIXEL DESIGN SYSTEM
+       Palette tokens dynamically driven by the active sky scene
+       ============================================================ */
+    :root {
+      --outer-bg: #e7bc92;
+      --outer-dot: #c99265;
+      --frame-bg: #1b2235;
+      --panel-bg: #22293e;
+      --panel-card: #191f31;
+      --panel-line: #3b445e;
+      --panel-text: #fff0cc;
+      --panel-muted: #b69f90;
+      --accent: #e89977;
+      --accent-dark: #8f4953;
+      --accent-ink: #1b2235;
+      --ok: #a8d8a0;
+      --danger: #ef7c73;
+      --pixel-font: "Cascadia Mono", "Consolas", "Lucida Console", "Courier New", ui-monospace, monospace;
+      --step-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      width: 100%;
+    }
+
+    body {
+      font-family: var(--pixel-font);
+      background-color: var(--outer-bg);
+      color: var(--panel-text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      transition: background-color 850ms var(--step-ease);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 10px 14px 44px;
+    }
+
+    /* Authentic Bayer-dithered outer wallpaper border */
+    .dither-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Main rounded pixel frame */
+    .frame-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1460px;
+      background: var(--frame-bg);
+      border-radius: 24px;
+      padding: 12px;
+      box-shadow:
+        0 0 0 4px rgba(10, 14, 22, 0.22),
+        0 26px 60px -18px rgba(0, 0, 0, 0.55);
+      transition: background-color 850ms var(--step-ease);
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.56fr) minmax(270px, 0.9fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    /* ============================================================
+       LEFT: LIVING PIXEL LANDSCAPE + 24H SCRUBBER
+       ============================================================ */
+    .scene-panel {
+      background: var(--frame-bg);
+      border-radius: 18px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border: 3px solid var(--panel-line);
+      transition: border-color 750ms var(--step-ease), background-color 850ms var(--step-ease);
+    }
+
+    .scene-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 320 / 188;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    #sceneCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Subtle CRT scanline sheen (very delicate so pixels stay crisp) */
+    .scene-viewport::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 3px,
+        rgba(0, 0, 0, 0.045) 4px
+      );
+    }
+
+    /* Overlay text in upper-left sky (crisp pixel shadow) */
+    .scene-hud-left {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 3;
+      max-width: 52%;
+    }
+
+    .hud-place {
+      font-size: clamp(1rem, 2.2vw, 1.48rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--panel-text);
+      text-shadow: 2px 2px 0 rgba(10, 14, 22, 0.58);
+      line-height: 1.1;
+    }
+
+    .hud-condition {
+      font-size: clamp(0.76rem, 1.35vw, 0.96rem);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--panel-text);
+      opacity: 0.92;
+      text-shadow: 2px 2px 0 rgba(10, 14, 22, 0.58);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-live-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      background: rgba(10, 14, 22, 0.48);
+      border: 2px solid var(--panel-text);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .hud-live-dot::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      animation: pixBlink 1.2s steps(2, end) infinite;
+    }
+
+    @keyframes pixBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    /* Subtle tap-lake hint bottom-left over reeds */
+    .scene-tip {
+      position: absolute;
+      bottom: 8px;
+      left: 16px;
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+      color: var(--panel-text);
+      opacity: 0.58;
+      text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Quick scene controls overlaid subtly bottom-right inside scene border */
+    .scene-bar {
+      background: var(--frame-bg);
+      padding: 14px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 10px;
+      position: relative;
+      flex: 1;
+      transition: background-color 850ms var(--step-ease);
+    }
+
+    .timeline-wrap {
+      position: relative;
+      padding-top: 38px;
+      touch-action: none;
+      cursor: ew-resize;
+      user-select: none;
+    }
+
+    /* Floating pixel icon (sun / moon / raindrop) above active hour */
+    .timeline-cursor {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      pointer-events: none;
+      transition: left 200ms steps(6, end);
+      z-index: 4;
+    }
+
+    .timeline-cursor.dragging {
+      transition: none;
+    }
+
+    .cursor-time {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--panel-text);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
+    }
+
+    .cursor-icon {
+      width: 26px;
+      height: 26px;
+      image-rendering: pixelated;
+      animation: bobFloat 2.4s steps(4, end) infinite;
+    }
+
+    @keyframes bobFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+
+    .bars-row {
+      display: grid;
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+      gap: 5px;
+      align-items: end;
+      height: 76px;
+    }
+
+    .t-bar {
+      width: 100%;
+      background: var(--accent);
+      opacity: 0.88;
+      position: relative;
+      transition: height 320ms steps(4, end), background-color 650ms var(--step-ease), opacity 180ms;
+      cursor: pointer;
+    }
+
+    .t-bar:hover {
+      opacity: 1;
+    }
+
+    .t-bar.future {
+      opacity: 0.42;
+      background-image:
+        linear-gradient(45deg, rgba(10, 14, 22, 0.55) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(10, 14, 22, 0.55) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(10, 14, 22, 0.55) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(10, 14, 22, 0.55) 75%);
+      background-size: 6px 6px;
+      background-position: 0 0, 0 3px, 3px -3px, -3px 0px;
+    }
+
+    .t-bar.active {
+      opacity: 0; /* Replaced visually by floating sun/moon/raindrop right above this slot */
+    }
+
+    .t-bar.rain-slot {
+      opacity: 0.6;
+      background-image: repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 2px,
+        rgba(10, 14, 22, 0.52) 2px,
+        rgba(10, 14, 22, 0.52) 4px
+      );
+    }
+
+    .timeline-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--panel-muted);
+      letter-spacing: 0.04em;
+      padding: 4px 2px 0;
+    }
+
+    .scene-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 2px dashed var(--panel-line);
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .px-btn {
+      appearance: none;
+      font-family: var(--pixel-font);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 6px 9px;
+      background: var(--panel-card);
+      color: var(--panel-muted);
+      border: 2px solid var(--panel-line);
+      cursor: pointer;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+      transition: transform 80ms, background-color 200ms, color 200ms, border-color 200ms;
+    }
+
+    .px-btn:hover {
+      color: var(--panel-text);
+      border-color: var(--accent);
+    }
+
+    .px-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    .px-btn.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--panel-text);
+    }
+
+    /* ============================================================
+       RIGHT: COHESIVE RETRO PIXEL CALENDAR & TO-DO PANEL
+       ============================================================ */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .px-panel {
+      background: var(--panel-bg);
+      border: 3px solid var(--panel-line);
+      border-radius: 18px;
+      padding: 16px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: background-color 850ms var(--step-ease), border-color 750ms var(--step-ease);
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 2px dashed var(--panel-line);
+    }
+
+    .panel-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--panel-text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      letter-spacing: 0.04em;
+    }
+
+    /* Calendar Grid */
+    .cal-weekdays,
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .cal-wd {
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--panel-muted);
+      letter-spacing: 0.04em;
+      padding-bottom: 4px;
+    }
+
+    .cal-cell {
+      appearance: none;
+      font-family: var(--pixel-font);
+      font-size: 0.8rem;
+      font-weight: 700;
+      height: 29px;
+      border: 2px solid transparent;
+      background: transparent;
+      color: var(--panel-text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: background-color 140ms, border-color 140ms;
+    }
+
+    .cal-cell:hover {
+      border-color: var(--panel-line);
+      background: var(--panel-card);
+    }
+
+    .cal-cell.other {
+      color: var(--panel-muted);
+      opacity: 0.4;
+    }
+
+    .cal-cell.today {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--panel-text);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .cal-cell.selected:not(.today) {
+      border-color: var(--accent);
+      background: var(--panel-card);
+      color: var(--accent);
+    }
+
+    .cal-dot {
+      position: absolute;
+      bottom: 2px;
+      width: 4px;
+      height: 4px;
+      background: var(--accent);
+    }
+
+    .cal-cell.today .cal-dot {
+      background: var(--accent-ink);
+    }
+
+    .cal-meta {
+      font-size: 0.72rem;
+      color: var(--panel-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 2px dashed var(--panel-line);
+    }
+
+    /* To-Do List */
+    .todo-panel {
+      flex: 1;
+      min-height: 210px;
+    }
+
+    .todo-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+      max-height: 248px;
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--panel-line) var(--panel-card);
+    }
+
+    .todo-list::-webkit-scrollbar {
+      width: 8px;
+    }
+    .todo-list::-webkit-scrollbar-track {
+      background: var(--panel-card);
+    }
+    .todo-list::-webkit-scrollbar-thumb {
+      background: var(--panel-line);
+      border: 1px solid var(--panel-card);
+    }
+    .todo-list::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--panel-card);
+      border: 2px solid var(--panel-line);
+      transition: transform 140ms var(--step-ease), opacity 220ms, border-color 180ms;
+      animation: taskPop 260ms steps(5, end);
+    }
+
+    @keyframes taskPop {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .todo-item:hover {
+      border-color: var(--accent);
+    }
+
+    .todo-check {
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      background: var(--frame-bg);
+      border: 2px solid var(--panel-muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      color: var(--accent-ink);
+      transition: background-color 120ms, border-color 120ms, transform 100ms;
+    }
+
+    .todo-check:active {
+      transform: scale(0.86);
+    }
+
+    .todo-check svg {
+      width: 14px;
+      height: 14px;
+      display: none;
+    }
+
+    .todo-item.done {
+      opacity: 0.74;
+    }
+
+    .todo-item.done .todo-check {
+      background: var(--ok);
+      border-color: var(--panel-text);
+    }
+
+    .todo-item.done .todo-check svg {
+      display: block;
+    }
+
+    .todo-body {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .todo-text {
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--panel-text);
+      word-break: break-word;
+    }
+
+    .todo-item.done .todo-text {
+      text-decoration: line-through;
+      color: var(--panel-muted);
+    }
+
+    .todo-time {
+      font-size: 0.66rem;
+      color: var(--panel-muted);
+      letter-spacing: 0.03em;
+    }
+
+    .todo-del {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--panel-muted);
+      font-family: var(--pixel-font);
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .todo-del:hover {
+      color: var(--danger);
+    }
+
+    .todo-empty {
+      padding: 26px 12px;
+      text-align: center;
+      color: var(--panel-muted);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      border: 2px dashed var(--panel-line);
+    }
+
+    .todo-hint {
+      font-size: 0.68rem;
+      color: var(--panel-muted);
+      line-height: 1.45;
+      padding-top: 8px;
+      border-top: 2px dashed var(--panel-line);
+    }
+
+    /* ============================================================
+       BOTTOM-CENTER TACTILE PIXEL MICROPHONE DOCK
+       ============================================================ */
+    .mic-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: none;
+      width: auto;
+      max-width: calc(100vw - 28px);
+    }
+
+    .voice-bubble {
+      pointer-events: auto;
+      background: var(--frame-bg);
+      border: 3px solid var(--accent);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.42);
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--panel-text);
+      margin: 0 auto;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 180ms steps(4, end), transform 180ms steps(4, end);
+      max-width: min(440px, calc(100vw - 32px));
+    }
+
+    .voice-bubble.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .voice-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 320px;
+    }
+
+    .mic-row {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .eq-bars {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 24px;
+      opacity: 0;
+      transition: opacity 200ms;
+    }
+
+    .mic-row.listening .eq-bars {
+      opacity: 1;
+    }
+
+    .eq-bar {
+      width: 5px;
+      height: 8px;
+      background: var(--accent);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .mic-row.listening .eq-bar:nth-child(1) { animation: eqJump 0.52s steps(3, end) infinite; }
+    .mic-row.listening .eq-bar:nth-child(2) { animation: eqJump 0.42s steps(4, end) 0.1s infinite; }
+    .mic-row.listening .eq-bar:nth-child(3) { animation: eqJump 0.58s steps(3, end) 0.2s infinite; }
+
+    @keyframes eqJump {
+      0%, 100% { height: 7px; }
+      50% { height: 24px; }
+    }
+
+    .mic-btn {
+      appearance: none;
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: 3px solid var(--panel-text);
+      box-shadow:
+        0 5px 0 var(--accent-dark),
+        0 10px 24px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      position: relative;
+      transition: transform 90ms, box-shadow 90ms, background-color 650ms var(--step-ease);
+    }
+
+    .mic-btn:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 8px 0 var(--accent-dark),
+        0 14px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .mic-btn:active,
+    .mic-row.listening .mic-btn {
+      transform: translateY(4px);
+      box-shadow:
+        0 2px 0 var(--accent-dark),
+        0 6px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    .mic-btn svg {
+      width: 30px;
+      height: 30px;
+      shape-rendering: crispEdges;
+    }
+
+    .mic-caption {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--panel-text);
+      background: var(--frame-bg);
+      padding: 2px 8px;
+      border: 2px solid var(--panel-line);
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       RESPONSIVE (Adaptive across Wide, Medium/Tablet, & Phone)
+       ============================================================ */
+    @media (min-width: 820px) and (max-width: 1020px) {
+      .board-grid {
+        grid-template-columns: minmax(0, 1.25fr) minmax(250px, 0.95fr);
+      }
+      .bars-row {
+        gap: 3px;
+        height: 58px;
+      }
+    }
+
+    @media (max-width: 819px) {
+      body {
+        padding: 10px 10px 14px;
+      }
+      .frame-shell {
+        padding: 10px;
+        border-radius: 18px;
+      }
+      .board-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      /* Keep Calendar & To-Do SIDE BY SIDE instead of vertical stack! */
+      .side-col {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 10px;
+        align-items: stretch;
+      }
+      .bars-row {
+        height: 52px;
+        gap: 3px;
+      }
+      .todo-panel {
+        min-height: 0;
+      }
+      .todo-list {
+        max-height: 225px;
+      }
+      .mic-dock {
+        position: relative;
+        left: auto;
+        bottom: auto;
+        transform: none;
+        margin: 14px auto 4px;
+      }
+    }
+
+    @media (max-width: 580px) {
+      .side-col {
+        grid-template-columns: 1fr;
+      }
+      .bars-row {
+        gap: 2px;
+      }
+      .px-btn {
+        font-size: 0.62rem;
+        padding: 5px 7px;
+      }
+      .scene-hud-left {
+        top: 10px;
+        left: 12px;
+      }
+      .scene-tip {
+        display: none;
+      }
+    }
+
+    /* ============================================================
+       LIVE WEATHER HUD & PIXEL CITY PICKER MODAL
+       ============================================================ */
+    .hud-place-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--pixel-font);
+      font-size: clamp(0.96rem, 2.1vw, 1.38rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--panel-text);
+      text-shadow: 2px 2px 0 rgba(10, 14, 22, 0.62);
+      line-height: 1.1;
+      text-align: left;
+      pointer-events: auto;
+    }
+
+    .hud-place-btn:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .hud-date-chip {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      background: rgba(10, 14, 22, 0.52);
+      border: 2px solid rgba(255, 240, 204, 0.45);
+      color: var(--panel-text);
+      text-shadow: none;
+      white-space: nowrap;
+    }
+
+    .hud-temp-btn {
+      appearance: none;
+      border: none;
+      background: rgba(10, 14, 22, 0.48);
+      border-bottom: 2px solid var(--accent);
+      padding: 1px 6px;
+      font-family: var(--pixel-font);
+      font-size: clamp(0.76rem, 1.35vw, 0.94rem);
+      font-weight: 700;
+      color: var(--panel-text);
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .hud-temp-btn:hover {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .hud-sub-meta {
+      font-size: clamp(0.64rem, 1.05vw, 0.74rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--panel-text);
+      opacity: 0.88;
+      text-shadow: 2px 2px 0 rgba(10, 14, 22, 0.65);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 16, 0.62);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .px-modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--panel-bg);
+      border: 3px solid var(--accent);
+      box-shadow: 0 10px 0 rgba(0, 0, 0, 0.48);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      color: var(--panel-text);
+    }
+
+    .city-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .px-input {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--pixel-font);
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 8px 10px;
+      background: var(--panel-card);
+      color: var(--panel-text);
+      border: 2px solid var(--panel-line);
+      outline: none;
+    }
+
+    .px-input:focus {
+      border-color: var(--accent);
+    }
+
+    .city-results {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+
+    .city-opt {
+      width: 100%;
+      text-align: left;
+      appearance: none;
+      font-family: var(--pixel-font);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 8px 10px;
+      background: var(--panel-card);
+      color: var(--panel-text);
+      border: 2px solid var(--panel-line);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .city-opt:hover {
+      border-color: var(--accent);
+      background: var(--frame-bg);
+    }
+
+    .city-opt small {
+      color: var(--panel-muted);
+      font-size: 0.68rem;
+      white-space: nowrap;
+    }
+
+    .weather-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 2px dashed var(--panel-line);
+    }
+
+    .w-stat {
+      background: var(--panel-card);
+      border: 2px solid var(--panel-line);
+      padding: 7px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .w-stat span {
+      font-size: 0.62rem;
+      color: var(--panel-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .w-stat strong {
+      font-size: 0.8rem;
+      color: var(--panel-text);
+    }
+  </style>
+</head>
+<body>
+  <!-- Bayer-dithered outer background canvas -->
+  <canvas class="dither-bg" id="ditherBg" aria-hidden="true"></canvas>
+
+  <main class="frame-shell">
+    <div class="board-grid">
+      <!-- LEFT: LIVING BAYER-DITHERED PIXEL SCENE + CLOCK + 24H SCRUBBER -->
+      <section class="scene-panel" aria-label="Living pixel landscape and clock">
+        <div class="scene-viewport" id="sceneViewport" title="Tap the lake to ripple, or tap the cabin for chimney smoke">
+          <canvas id="sceneCanvas" width="320" height="188"></canvas>
+
+          <div class="scene-hud-left">
+            <button class="hud-place-btn" id="hudPlaceBtn" type="button" title="Click to change city or use GPS">
+              <span id="hudPlace">Set City</span>
+              <span class="hud-date-chip" id="hudDateChip">Wed, Dec 23</span>
+            </button>
+            <div class="hud-condition">
+              <button class="hud-temp-btn" id="hudTempBtn" type="button" title="Toggle °C / °F">--°</button>
+              <span id="hudCondition">Loading weather…</span>
+              <span class="hud-live-dot" id="hudLiveBadge">LIVE</span>
+            </div>
+            <div class="hud-sub-meta" id="hudSubMeta">Connecting Open-Meteo…</div>
+          </div>
+
+          <div class="scene-tip" id="sceneTip">Tap water to ripple · Drag bar below to scrub hours</div>
+        </div>
+
+        <div class="scene-bar">
+          <div class="timeline-wrap" id="timelineWrap" aria-label="24-hour day scrubber">
+            <div class="timeline-cursor" id="timelineCursor">
+              <span class="cursor-time" id="cursorTime">10 am</span>
+              <canvas class="cursor-icon" id="cursorIcon" width="16" height="16"></canvas>
+            </div>
+            <div class="bars-row" id="barsRow"></div>
+            <div class="timeline-ticks">
+              <span>12 am</span>
+              <span>6 am</span>
+              <span>Noon</span>
+              <span>6 pm</span>
+              <span>11 pm</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: RETRO PIXEL CALENDAR & TO-DO LIST -->
+      <aside class="side-col">
+        <!-- Calendar -->
+        <section class="px-panel" aria-label="Monthly calendar">
+          <div class="panel-head">
+            <div class="panel-title">
+              <span id="calTitle">DEC 2026</span>
+            </div>
+            <div class="pill-group">
+              <button class="px-btn" id="calPrev" type="button" aria-label="Previous month">&lt;</button>
+              <button class="px-btn" id="calToday" type="button">Today</button>
+              <button class="px-btn" id="calNext" type="button" aria-label="Next month">&gt;</button>
+            </div>
+          </div>
+
+          <div class="cal-weekdays" id="calWeekdays"></div>
+          <div class="cal-grid" id="calGrid"></div>
+
+          <div class="cal-meta" id="calMeta"></div>
+        </section>
+
+        <!-- To-Do List -->
+        <section class="px-panel todo-panel" aria-label="Home to-do list">
+          <div class="panel-head">
+            <div class="panel-title">
+              <span>To-Do</span>
+              <span class="panel-badge" id="todoCount">0</span>
+            </div>
+            <button class="px-btn" id="clearDoneBtn" type="button" hidden>Clear Done</button>
+          </div>
+
+          <ul class="todo-list" id="todoList"></ul>
+
+          <div class="todo-hint">
+            Voice commands: <strong>“Buy milk”</strong>, <strong>“Clear done”</strong>, <strong>“What’s the weather?”</strong>.
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- BOTTOM-CENTER PIXEL MICROPHONE DOCK -->
+  <div class="mic-dock">
+    <div class="voice-bubble" id="voiceBubble" role="status" aria-live="polite">
+      <span class="voice-text" id="voiceText"></span>
+      <button class="px-btn" id="demoVoiceBtn" type="button" hidden>Demo</button>
+    </div>
+
+    <div class="mic-row" id="micRow">
+      <div class="eq-bars" aria-hidden="true">
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+      </div>
+
+      <button class="mic-btn" id="micBtn" type="button" aria-label="Tap to speak a to-do task">
+        <!-- Chunky pixel-art microphone SVG -->
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="1" width="4" height="1" />
+          <rect x="5" y="2" width="6" height="6" />
+          <rect x="6" y="8" width="4" height="1" />
+          <rect x="3" y="6" width="1" height="3" />
+          <rect x="12" y="6" width="1" height="3" />
+          <rect x="4" y="9" width="2" height="1" />
+          <rect x="10" y="9" width="2" height="1" />
+          <rect x="5" y="10" width="6" height="1" />
+          <rect x="7" y="11" width="2" height="3" />
+          <rect x="4" y="14" width="8" height="1" />
+        </svg>
+      </button>
+
+      <div class="eq-bars" aria-hidden="true">
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+      </div>
+    </div>
+
+    <div class="mic-caption" id="micCaption">Tap &amp; Speak</div>
+  </div>
+
+  <!-- RETRO PIXEL WEATHER & CITY PICKER MODAL -->
+  <div class="modal-backdrop" id="cityModal" role="dialog" aria-modal="true" aria-label="Weather location settings">
+    <div class="px-modal">
+      <div class="panel-head">
+        <div class="panel-title">Weather Location</div>
+        <button class="px-btn" id="closeCityBtn" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="city-input-row">
+        <input class="px-input" id="citySearchInput" type="text" placeholder="Search city (e.g. Mumbai)…" autocomplete="off" />
+        <button class="px-btn active" id="citySearchBtn" type="button">Find</button>
+      </div>
+
+      <div class="pill-group">
+        <button class="px-btn" id="useGpsBtn" type="button">Auto-Detect</button>
+        <button class="px-btn" id="toggleUnitBtn" type="button">Unit: °C</button>
+        <button class="px-btn" id="refreshWeatherBtn" type="button">Refresh</button>
+      </div>
+
+      <ul class="city-results" id="cityResults"></ul>
+
+      <div class="weather-stats">
+        <div class="w-stat"><span>Humidity</span><strong id="statHumidity">--%</strong></div>
+        <div class="w-stat"><span>Wind</span><strong id="statWind">-- km/h</strong></div>
+        <div class="w-stat"><span>Rain Prob</span><strong id="statRain">--%</strong></div>
+      </div>
+
+      <div class="todo-hint" id="weatherStatusLine">Data from Open-Meteo · updates every 15 min.</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* ============================================================
+         1. CONSTANTS, BAYER MATRIX & REFERENCE-INSPIRED PALETTES
+         ============================================================ */
+      const W = 320;
+      const H = 188;
+      const HORIZON = 114;
+
+      // Classic 4x4 Bayer ordered dithering threshold matrix (0..15 / 16)
+      const BAYER4 = [
+        0,  8,  2, 10,
+        12, 4, 14,  6,
+        3, 11,  1,  9,
+        15, 7, 13,  5
+      ];
+
+      // Exact moods crafted from the user's 5 pixel-art reference images
+      const PALETTES = {
+        morning: {
+          label: "Morning mist",
+          icon: "sun",
+          skyTop:       [143,  73,  83], // #8f4953 wine-rose
+          skyMid:       [188, 108, 104], // #bc6c68 coral-rose
+          skyLow:       [235, 160, 126], // #eba07e sunlit peach
+          sun:          [255, 240, 204], // #fff0cc
+          cloudLit:     [248, 206, 174], // #f8ceae
+          cloudShade:   [172, 102,  98],
+          mtnLit:       [206, 132, 118],
+          mtnShade:     [ 96,  54,  70],
+          trees:        [ 44,  38,  58],
+          lakeDeep:     [ 36,  42,  66],
+          lakeMid:      [104,  68,  86],
+          lakeLit:      [226, 152, 124],
+          fg:           [ 24,  30,  49], // #181e31
+          cabinWall:    [244, 214, 182],
+          cabinRoof:    [ 44,  38,  58],
+          window:       [255, 244, 198],
+          // UI theme tokens
+          outerBg:      "#e5b98e",
+          outerDot:     "#c98e62",
+          frameBg:      "#1b2235",
+          panelBg:      "#23283d",
+          panelCard:    "#181d2f",
+          panelLine:    "#4a435a",
+          panelText:    "#fff0cc",
+          panelMuted:   "#c8a799",
+          accent:       "#e89778",
+          accentDark:   "#8f4953",
+          accentInk:    "#1b2235",
+          rain:         0,
+          stars:        0.05,
+          fireflies:    0,
+          birds:        1
+        },
+        noon: {
+          label: "Sunny day",
+          icon: "sun",
+          skyTop:       [ 24, 126, 140], // #187e8c rich teal
+          skyMid:       [ 62, 162, 168], // #3ea2a8
+          skyLow:       [158, 218, 204], // #9edacc seafoam
+          sun:          [255, 244, 206],
+          cloudLit:     [234, 244, 224],
+          cloudShade:   [114, 186, 180],
+          mtnLit:       [104, 186, 180],
+          mtnShade:     [ 30,  96, 108],
+          trees:        [ 14,  62,  72],
+          lakeDeep:     [ 10,  58,  68],
+          lakeMid:      [ 34, 118, 126],
+          lakeLit:      [148, 210, 196],
+          fg:           [  9,  44,  52],
+          cabinWall:    [238, 236, 208],
+          cabinRoof:    [ 16,  68,  78],
+          window:       [255, 246, 200],
+          outerBg:      "#dcd29c",
+          outerDot:     "#b8ab72",
+          frameBg:      "#0c313a",
+          panelBg:      "#12404a",
+          panelCard:    "#092830",
+          panelLine:    "#2f6c74",
+          panelText:    "#f5f2d6",
+          panelMuted:   "#98c6c2",
+          accent:       "#7fd1c5",
+          accentDark:   "#1a666f",
+          accentInk:    "#092830",
+          rain:         0,
+          stars:        0,
+          fireflies:    0,
+          birds:        0.5
+        },
+        evening: {
+          label: "Sunset glow",
+          icon: "sun",
+          skyTop:       [ 42,  60,  88], // #2a3c58 twilight blue
+          skyMid:       [112,  76,  86], // #704c56 dusty dusk
+          skyLow:       [226, 138, 102], // #e28a66 sunset apricot
+          sun:          [255, 230, 168], // #ffe6a8
+          cloudLit:     [246, 168, 124],
+          cloudShade:   [110,  68,  78],
+          mtnLit:       [142,  92,  94],
+          mtnShade:     [ 38,  58,  84],
+          trees:        [ 22,  34,  54],
+          lakeDeep:     [ 22,  34,  54],
+          lakeMid:      [ 56,  78, 108],
+          lakeLit:      [218, 136, 104],
+          fg:           [ 21,  21,  37], // #151525
+          cabinWall:    [ 68,  76, 102],
+          cabinRoof:    [ 22,  30,  48],
+          window:       [255, 234, 162],
+          outerBg:      "#e0a46a",
+          outerDot:     "#ba7d48",
+          frameBg:      "#181728",
+          panelBg:      "#232033",
+          panelCard:    "#151525",
+          panelLine:    "#4a435a",
+          panelText:    "#ffecc4",
+          panelMuted:   "#c59e88",
+          accent:       "#ee9f6a",
+          accentDark:   "#8a4938",
+          accentInk:    "#181728",
+          rain:         0,
+          stars:        0.38,
+          fireflies:    0.75,
+          birds:        0.7
+        },
+        night: {
+          label: "Clear night",
+          icon: "moon",
+          skyTop:       [ 14,  26,  46], // #0e1a2e
+          skyMid:       [ 24,  44,  74], // #182c4a
+          skyLow:       [ 48,  74, 112], // #304a70
+          sun:          [255, 240, 188], // moon cream
+          cloudLit:     [ 66,  98, 136],
+          cloudShade:   [ 24,  40,  64],
+          mtnLit:       [ 46,  72, 110],
+          mtnShade:     [ 16,  30,  50],
+          trees:        [ 10,  20,  34],
+          lakeDeep:     [ 10,  20,  36],
+          lakeMid:      [ 26,  48,  80],
+          lakeLit:      [ 64,  96, 136],
+          fg:           [  7,  13,  22],
+          cabinWall:    [ 38,  56,  84],
+          cabinRoof:    [ 10,  18,  32],
+          window:       [255, 232, 154],
+          outerBg:      "#15273e",
+          outerDot:     "#0c1726",
+          frameBg:      "#08101c",
+          panelBg:      "#111d2e",
+          panelCard:    "#09121e",
+          panelLine:    "#2b4466",
+          panelText:    "#f5e8be",
+          panelMuted:   "#7c99ba",
+          accent:       "#78a6cc",
+          accentDark:   "#244260",
+          accentInk:    "#08101c",
+          rain:         0,
+          stars:        1,
+          fireflies:    1,
+          birds:        0
+        },
+        rain: {
+          label: "Heavy rain",
+          icon: "rain",
+          skyTop:       [ 24,  40,  46], // #18282e
+          skyMid:       [ 52,  78,  82], // #344e52
+          skyLow:       [104, 130, 124], // #68827c
+          sun:          [198, 206, 186],
+          cloudLit:     [134, 158, 150],
+          cloudShade:   [ 44,  66,  70],
+          mtnLit:       [ 74, 102, 100],
+          mtnShade:     [ 28,  46,  52],
+          trees:        [ 16,  32,  36],
+          lakeDeep:     [ 18,  34,  38],
+          lakeMid:      [ 46,  72,  76],
+          lakeLit:      [130, 156, 148],
+          fg:           [ 12,  26,  30],
+          cabinWall:    [206, 212, 194],
+          cabinRoof:    [ 20,  36,  42],
+          window:       [255, 240, 186],
+          outerBg:      "#71857b",
+          outerDot:     "#4d6057",
+          frameBg:      "#102024",
+          panelBg:      "#182d32",
+          panelCard:    "#0d1b1f",
+          panelLine:    "#3f5d5e",
+          panelText:    "#e6ead4",
+          panelMuted:   "#98b0a8",
+          accent:       "#9dbab0",
+          accentDark:   "#365456",
+          accentInk:    "#0d1b1f",
+          rain:         1,
+          stars:        0,
+          fireflies:    0,
+          birds:        0
+        }
+      };
+
+      // Chunky pixel bitmap font (5x7) matching the giant numerals in the reference images
+      const FONT_5X7 = {
+        "0": ["01110","10001","10001","10001","10001","10001","01110"],
+        "1": ["00100","01100","00100","00100","00100","00100","01110"],
+        "2": ["01110","10001","00001","00110","01000","10000","11111"],
+        "3": ["01110","10001","00001","00110","00001","10001","01110"],
+        "4": ["00010","00110","01010","10010","11111","00010","00010"],
+        "5": ["11111","10000","11110","00001","00001","10001","01110"],
+        "6": ["01110","10000","11110","10001","10001","10001","01110"],
+        "7": ["11111","00001","00010","00100","01000","01000","01000"],
+        "8": ["01110","10001","10001","01110","10001","10001","01110"],
+        "9": ["01110","10001","10001","01111","00001","00010","01100"],
+        ":": ["0","1","0","0","0","1","0"],
+        "A": ["01110","10001","10001","11111","10001","10001","10001"],
+        "P": ["11110","10001","10001","11110","10000","10000","10000"],
+        "M": ["10001","11011","10101","10101","10001","10001","10001"]
+      };
+
+      const STORAGE_TODOS = "pixel_home_todos_v2";
+      const STORAGE_MODE = "pixel_home_scene_mode_v2";
+      const STORAGE_LOC = "pixel_home_weather_loc_v1";
+      const STORAGE_WEATHER = "pixel_home_weather_cache_v1";
+      const STORAGE_UNIT = "pixel_home_weather_unit_v1";
+
+      // State (strictly LIVE mode: always tracks real clock + live weather)
+      let sceneMode = "auto";
+      try { localStorage.removeItem(STORAGE_MODE); } catch {}
+      let scrubHour = null; // temporary preview when dragging timeline (auto-returns to live)
+      let scrubResetTimer = null;
+      let isDraggingTimeline = false;
+      let tempUnit = loadJSON(STORAGE_UNIT, "C"); // "C" | "F"
+      let weatherLoc = loadJSON(STORAGE_LOC, null); // { name, lat, lon, auto? }
+      let weatherData = loadJSON(STORAGE_WEATHER, null); // cached Open-Meteo payload
+      let weatherFetchedAt = weatherData?.fetchedAt || 0;
+      let weatherLoading = false;
+      let weatherError = "";
+      let lightningFlash = 0;
+      let nextLightning = 8 + Math.random() * 10;
+
+      function isRainWMO(code) {
+        if (code == null) return false;
+        return (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || (code >= 95 && code <= 99);
+      }
+      function isStormWMO(code) {
+        return code != null && code >= 95;
+      }
+      function describeWMO(code) {
+        if (code == null) return "Live scene";
+        if (code === 0) return "Clear sky";
+        if (code === 1) return "Mostly clear";
+        if (code === 2) return "Partly cloudy";
+        if (code === 3) return "Overcast";
+        if (code === 45 || code === 48) return "Misty fog";
+        if (code >= 51 && code <= 55) return "Light drizzle";
+        if (code === 56 || code === 57) return "Freezing drizzle";
+        if (code === 61) return "Light rain";
+        if (code === 63) return "Moderate rain";
+        if (code === 65) return "Heavy rain";
+        if (code === 66 || code === 67) return "Freezing rain";
+        if (code >= 71 && code <= 77) return "Snowfall";
+        if (code >= 80 && code <= 82) return "Rain showers";
+        if (code === 85 || code === 86) return "Snow showers";
+        if (code === 95) return "Thunderstorm";
+        if (code >= 96) return "Heavy storm";
+        return "Clear";
+      }
+      function fmtTemp(c, withUnit = false) {
+        if (c == null || Number.isNaN(c)) return "--°";
+        const v = tempUnit === "F" ? Math.round((c * 9) / 5 + 32) : Math.round(c);
+        return withUnit ? `${v}°${tempUnit}` : `${v}°`;
+      }
+      function parseIsoHour(iso) {
+        if (!iso) return null;
+        const m = String(iso).match(/T(\d{2}):(\d{2})/);
+        if (!m) return null;
+        return Number(m[1]) + Number(m[2]) / 60;
+      }
+      function fmtIsoClock(iso) {
+        if (!iso) return "";
+        const m = String(iso).match(/T(\d{2}):(\d{2})/);
+        if (!m) return "";
+        const h24 = Number(m[1]);
+        const min = m[2];
+        const h12 = h24 % 12 || 12;
+        return `${h12}:${min} ${h24 >= 12 ? "pm" : "am"}`;
+      }
+
+      let todos = loadJSON(STORAGE_TODOS, [
+        { id: "p-1", text: "Pick up fresh vegetables", done: false, via: "VOICE · 8:40 AM" },
+        { id: "p-2", text: "Water balcony plants", done: true, via: "VOICE · 7:15 AM" },
+        { id: "p-3", text: "Pay electricity bill", done: false, via: "ADDED TODAY" }
+      ]);
+
+      const now0 = new Date();
+      let calYear = now0.getFullYear();
+      let calMonth = now0.getMonth();
+      let selectedDateKey = dateKey(now0);
+
+      // Voice state
+      let recognition = null;
+      let isListening = false;
+      let bubbleTimer = null;
+      const DEMO_PHRASES = [
+        "Buy milk and eggs",
+        "Check water purifier",
+        "Call electrician tomorrow",
+        "What's the weather",
+        "Lock the back door"
+      ];
+      let demoIdx = 0;
+
+      // Interpolated live palette for silky cross-fades
+      const COLOR_KEYS = [
+        "skyTop","skyMid","skyLow","sun","cloudLit","cloudShade",
+        "mtnLit","mtnShade","trees","lakeDeep","lakeMid","lakeLit",
+        "fg","cabinWall","cabinRoof","window"
+      ];
+      let targetKey = "morning";
+      let curPal = clonePalColors(PALETTES.morning);
+      let curRain = 0, curStars = 0, curFireflies = 0, curBirds = 1;
+
+      // Digit roll transition state (inspired by the morphing digits in images 1 & 4)
+      let prevTimeStr = "";
+      let currTimeStr = "";
+      let digitAnim = [1, 1, 1, 1];
+      let lastRollMs = 0;
+
+      // Procedural animated actors
+      const stars = Array.from({ length: 78 }, (_, i) => ({
+        x: Math.floor(((i * 97 + 13) % 316) + 2),
+        y: Math.floor(((i * 53 + 7) % 86) + 2),
+        phase: (i * 1.37) % (Math.PI * 2),
+        big: i % 11 === 0
+      }));
+
+      const clouds = [
+        { x: 18,  y: 64, w: 54, h: 13, speed: 2.0 },
+        { x: 122, y: 74, w: 68, h: 13, speed: 1.4 },
+        { x: 220, y: 78, w: 56, h: 11, speed: 1.7 },
+        { x: 64,  y: 80, w: 42, h: 10, speed: 1.1 }
+      ];
+
+      const birds = [
+        { x: 96,  y: 38, speed: 8.5, phase: 0.0 },
+        { x: 112, y: 44, speed: 8.5, phase: 1.4 },
+        { x: 126, y: 35, speed: 8.5, phase: 2.7 }
+      ];
+
+      const smoke = [];
+      const fireflies = Array.from({ length: 14 }, (_, i) => ({
+        x: 10 + (i * 23) % 300,
+        y: 126 + (i * 17) % 44,
+        phase: i * 0.9,
+        speed: 0.8 + (i % 4) * 0.25
+      }));
+
+      const rainDrops = Array.from({ length: 72 }, (_, i) => ({
+        x: (i * 41) % W,
+        y: (i * 29) % (H - 18),
+        len: 4 + (i % 4),
+        speed: 95 + (i % 5) * 18
+      }));
+
+      const ripples = []; // { x, y, r, maxR }
+      let shootingStar = null;
+      let nextShootTime = 6;
+      let smokeTimer = 0;
+
+      // Mountain heightfield (iconic left-center peak like the references)
+      const mtnHeights = new Int16Array(W);
+      const backMtnHeights = new Int16Array(W);
+      for (let x = 0; x < W; x++) {
+        // Main jagged peak centered around x = 104
+        const dPeak = (x - 104) / 58;
+        let h1 = Math.max(0, 1 - dPeak * dPeak) * 62;
+        h1 += Math.sin(x * 0.09) * 4 + Math.cos(x * 0.23) * 2.2;
+        // Secondary shoulder right of peak
+        const dSh = (x - 154) / 36;
+        const hSh = Math.max(0, 1 - dSh * dSh) * 26;
+        // Far left ridge
+        const dL = (x - 24) / 48;
+        const hL = Math.max(0, 1 - dL * dL) * 24;
+        // Far right hills
+        const dR = (x - 278) / 72;
+        const hR = Math.max(0, 1 - dR * dR) * 32;
+        mtnHeights[x] = Math.round(Math.max(h1, hSh, hL, hR));
+
+        const dB = (x - 196) / 68;
+        backMtnHeights[x] = Math.round(Math.max(0, 1 - dB * dB) * 28 + Math.sin(x * 0.07) * 3);
+      }
+
+      // Deterministic evergreen treeline heights
+      const treeHeights = new Int16Array(W);
+      for (let x = 0; x < W; x++) {
+        let th = 6;
+        // Dense pines right side behind cabin
+        if (x > 224) {
+          th = 14 + Math.floor((Math.sin(x * 0.34) * 0.5 + 0.5) * 24) + (x > 272 ? 12 : 0);
+        } else if (x < 52) {
+          th = 10 + Math.floor((Math.sin(x * 0.41) * 0.5 + 0.5) * 14);
+        } else if (x > 164 && x < 208) {
+          th = 7 + Math.floor((Math.cos(x * 0.52) * 0.5 + 0.5) * 10);
+        } else {
+          th = 4 + ((x * 7) % 5);
+        }
+        treeHeights[x] = th;
+      }
+
+      /* ============================================================
+         2. HELPER FUNCTIONS
+         ============================================================ */
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      }
+
+      function clonePalColors(pal) {
+        const out = {};
+        for (const k of COLOR_KEYS) out[k] = pal[k].slice();
+        return out;
+      }
+
+      function dateKey(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      function hourToScene(hFloat) {
+        const sr = parseIsoHour(weatherData?.daily?.sunrise?.[0]);
+        const ss = parseIsoHour(weatherData?.daily?.sunset?.[0]);
+        if (sr != null && ss != null) {
+          if (hFloat >= sr - 0.5 && hFloat < sr + 2.5) return "morning";
+          if (hFloat >= sr + 2.5 && hFloat < ss - 1.5) return "noon";
+          if (hFloat >= ss - 1.5 && hFloat < ss + 0.75) return "evening";
+          return "night";
+        }
+        if (hFloat >= 5 && hFloat < 9) return "morning";
+        if (hFloat >= 9 && hFloat < 17) return "noon";
+        if (hFloat >= 17 && hFloat < 20) return "evening";
+        return "night";
+      }
+
+      function isHourRainy(h) {
+        if (!weatherData?.hourly) return false;
+        const code = weatherData.hourly.weather_code?.[h];
+        const prob = weatherData.hourly.precipitation_probability?.[h] ?? 0;
+        return isRainWMO(code) || prob >= 45;
+      }
+
+      function formatHourLabel(h) {
+        if (h === 0) return "12 am";
+        if (h === 12) return "12 pm";
+        return h < 12 ? `${h} am` : `${h - 12} pm`;
+      }
+
+      const PRESET_HOURS = {
+        morning: 7,
+        noon: 13,
+        evening: 19,
+        night: 22,
+        rain: 15
+      };
+
+      function getDisplayHour() {
+        if (scrubHour !== null) return scrubHour;
+        if (sceneMode !== "auto" && PRESET_HOURS[sceneMode] !== undefined) {
+          return PRESET_HOURS[sceneMode];
+        }
+        return new Date().getHours();
+      }
+
+      function getActiveSceneKey() {
+        if (scrubHour !== null) {
+          if (sceneMode === "rain") return "rain";
+          if (isHourRainy(scrubHour)) return "rain";
+          return hourToScene(scrubHour);
+        }
+        if (sceneMode === "auto") {
+          const curCode = weatherData?.current?.weather_code;
+          if (isRainWMO(curCode)) return "rain";
+          const now = new Date();
+          return hourToScene(now.getHours() + now.getMinutes() / 60);
+        }
+        return sceneMode;
+      }
+
+      function applyCSSTheme(key) {
+        const p = PALETTES[key];
+        const r = document.documentElement.style;
+        r.setProperty("--outer-bg", p.outerBg);
+        r.setProperty("--outer-dot", p.outerDot);
+        r.setProperty("--frame-bg", p.frameBg);
+        r.setProperty("--panel-bg", p.panelBg);
+        r.setProperty("--panel-card", p.panelCard);
+        r.setProperty("--panel-line", p.panelLine);
+        r.setProperty("--panel-text", p.panelText);
+        r.setProperty("--panel-muted", p.panelMuted);
+        r.setProperty("--accent", p.accent);
+        r.setProperty("--accent-dark", p.accentDark);
+        r.setProperty("--accent-ink", p.accentInk);
+        drawDitherBackdrop(p.outerBg, p.outerDot);
+      }
+
+      /* Draw crisp Bayer-dithered textured frame border around dashboard */
+      function drawDitherBackdrop(bgHex, dotHex) {
+        const c = document.getElementById("ditherBg");
+        const bw = 180, bh = 120;
+        if (c.width !== bw || c.height !== bh) {
+          c.width = bw;
+          c.height = bh;
+        }
+        const ctx = c.getContext("2d");
+        const bg = hexToRgb(bgHex);
+        const dot = hexToRgb(dotHex);
+        const img = ctx.createImageData(bw, bh);
+        const d = img.data;
+        for (let y = 0; y < bh; y++) {
+          for (let x = 0; x < bw; x++) {
+            const dx = Math.min(x, bw - 1 - x) / (bw * 0.42);
+            const dy = Math.min(y, bh - 1 - y) / (bh * 0.42);
+            const edge = Math.max(0, 1 - Math.min(dx, dy));
+            const threshold = BAYER4[(y & 3) * 4 + (x & 3)] / 16;
+            const useDot = edge * 0.65 > threshold;
+            const col = useDot ? dot : bg;
+            const idx = (y * bw + x) * 4;
+            d[idx] = col[0];
+            d[idx + 1] = col[1];
+            d[idx + 2] = col[2];
+            d[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+
+      function hexToRgb(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      /* ============================================================
+         3. PIXEL BUFFER SCENE RENDERER (320x188, 4x4 BAYER DITHER)
+         ============================================================ */
+      const canvas = document.getElementById("sceneCanvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const imgData = ctx.createImageData(W, H);
+      const px = imgData.data;
+
+      function setPx(x, y, rgb) {
+        const xi = x | 0, yi = y | 0;
+        if (xi < 0 || xi >= W || yi < 0 || yi >= H) return;
+        const idx = (yi * W + xi) * 4;
+        px[idx] = rgb[0];
+        px[idx + 1] = rgb[1];
+        px[idx + 2] = rgb[2];
+        px[idx + 3] = 255;
+      }
+
+      function ditherMix(x, y, cA, cB, t) {
+        const th = (BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+        return t > th ? cB : cA;
+      }
+
+      function lerpRGB(a, b, t) {
+        return [
+          a[0] + (b[0] - a[0]) * t,
+          a[1] + (b[1] - a[1]) * t,
+          a[2] + (b[2] - a[2]) * t
+        ];
+      }
+
+      function drawGlyph(ch, ox, oy, scale, color, shadowColor, clipTop, clipBottom) {
+        const rows = FONT_5X7[ch];
+        if (!rows) return 0;
+        const gw = rows[0].length;
+        for (let r = 0; r < rows.length; r++) {
+          for (let c = 0; c < gw; c++) {
+            if (rows[r][c] !== "1") continue;
+            for (let sy = 0; sy < scale; sy++) {
+              const py = oy + r * scale + sy;
+              if (py < clipTop || py >= clipBottom) continue;
+              for (let sx = 0; sx < scale; sx++) {
+                const pxX = ox + c * scale + sx;
+                if (shadowColor) {
+                  setPx(pxX + 2, py + 2, shadowColor);
+                }
+              }
+            }
+          }
+        }
+        for (let r = 0; r < rows.length; r++) {
+          for (let c = 0; c < gw; c++) {
+            if (rows[r][c] !== "1") continue;
+            for (let sy = 0; sy < scale; sy++) {
+              const py = oy + r * scale + sy;
+              if (py < clipTop || py >= clipBottom) continue;
+              for (let sx = 0; sx < scale; sx++) {
+                setPx(ox + c * scale + sx, py, color);
+              }
+            }
+          }
+        }
+        return gw * scale;
+      }
+
+      function renderScene(timeSec, dt) {
+        // 1. Smoothly lerp palette colors toward active scene
+        const desiredKey = getActiveSceneKey();
+        if (desiredKey !== targetKey) {
+          targetKey = desiredKey;
+          applyCSSTheme(targetKey);
+          renderTimeline();
+        }
+        const targetPal = PALETTES[targetKey];
+        const k = Math.min(1, dt * 3.8);
+        for (const key of COLOR_KEYS) {
+          curPal[key][0] += (targetPal[key][0] - curPal[key][0]) * k;
+          curPal[key][1] += (targetPal[key][1] - curPal[key][1]) * k;
+          curPal[key][2] += (targetPal[key][2] - curPal[key][2]) * k;
+        }
+        curRain      += (targetPal.rain      - curRain)      * k;
+        curStars     += (targetPal.stars     - curStars)     * k;
+        curFireflies += (targetPal.fireflies - curFireflies) * k;
+        curBirds     += (targetPal.birds     - curBirds)     * k;
+
+        const P = curPal;
+        const dispHour = getDisplayHour();
+        const isNightLike = targetKey === "night";
+
+        // Sun / Moon arc position across sky based on hour
+        let celestialX, celestialY, celestialR = 16;
+        if (targetKey === "morning") {
+          const frac = Math.max(0, Math.min(1, (dispHour - 5) / 4));
+          celestialX = 48 + frac * 22;
+          celestialY = 82 - frac * 22;
+        } else if (targetKey === "noon") {
+          celestialX = 118;
+          celestialY = 42;
+        } else if (targetKey === "evening") {
+          celestialX = 192;
+          celestialY = 86;
+          celestialR = 19;
+        } else if (targetKey === "night") {
+          celestialX = 82;
+          celestialY = 38;
+          celestialR = 14;
+        } else {
+          // rain overcast faint disc
+          celestialX = 152;
+          celestialY = 46;
+          celestialR = 15;
+        }
+
+        // 2. SKY (Bayer-dithered 3-band vertical gradient)
+        for (let y = 0; y < HORIZON; y++) {
+          const u = y / HORIZON;
+          for (let x = 0; x < W; x++) {
+            let col;
+            if (u < 0.5) {
+              col = ditherMix(x, y, P.skyTop, P.skyMid, u * 2);
+            } else {
+              col = ditherMix(x, y, P.skyMid, P.skyLow, (u - 0.5) * 2);
+            }
+            setPx(x, y, col);
+          }
+        }
+
+        // 3. STARS & TWINKLING 4-POINT CROSSES
+        if (curStars > 0.08) {
+          for (let i = 0; i < stars.length; i++) {
+            const st = stars[i];
+            if (st.y > 90) continue;
+            const twinkle = 0.55 + 0.45 * Math.sin(timeSec * 2.4 + st.phase);
+            if (twinkle * curStars < 0.34) continue;
+            setPx(st.x, st.y, P.sun);
+            if (st.big && curStars > 0.6 && twinkle > 0.72) {
+              setPx(st.x - 1, st.y, P.cloudLit);
+              setPx(st.x + 1, st.y, P.cloudLit);
+              setPx(st.x, st.y - 1, P.cloudLit);
+              setPx(st.x, st.y + 1, P.cloudLit);
+            }
+          }
+        }
+
+        // Occasional shooting star at night
+        if (isNightLike) {
+          nextShootTime -= dt;
+          if (!shootingStar && nextShootTime <= 0) {
+            shootingStar = { x: 24 + Math.random() * 140, y: 8 + Math.random() * 24, life: 0.7 };
+            nextShootTime = 11 + Math.random() * 10;
+          }
+        }
+        if (shootingStar) {
+          shootingStar.x += dt * 115;
+          shootingStar.y += dt * 42;
+          shootingStar.life -= dt;
+          for (let t = 0; t < 12; t++) {
+            const sx = Math.round(shootingStar.x - t * 1.4);
+            const sy = Math.round(shootingStar.y - t * 0.5);
+            if (t < 4 || (t & 1) === 0) setPx(sx, sy, t < 3 ? P.sun : P.cloudLit);
+          }
+          if (shootingStar.life <= 0) shootingStar = null;
+        }
+
+        // 4. SUN / FULL CRATERED MOON + subtle dithered halo
+        const haloR = celestialR + 12;
+        const cx = Math.round(celestialX), cy = Math.round(celestialY);
+        for (let y = Math.max(0, cy - haloR); y < Math.min(HORIZON, cy + haloR); y++) {
+          for (let x = Math.max(0, cx - haloR); x < Math.min(W, cx + haloR); x++) {
+            const dx = x - cx, dy = y - cy;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist <= celestialR) {
+              // Subtle moon craters at night
+              if (isNightLike) {
+                const c1 = (dx + 4) ** 2 + (dy + 3) ** 2 < 12;
+                const c2 = (dx - 5) ** 2 + (dy - 4) ** 2 < 9;
+                const c3 = (dx + 2) ** 2 + (dy - 6) ** 2 < 5;
+                if (c1 || c2 || c3) {
+                  setPx(x, y, P.cloudLit);
+                  continue;
+                }
+              }
+              setPx(x, y, targetKey === "rain" ? ditherMix(x, y, P.skyLow, P.sun, 0.55) : P.sun);
+            } else if (dist < haloR && targetKey !== "rain") {
+              const glow = (1 - (dist - celestialR) / (haloR - celestialR)) * 0.48;
+              const th = (BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+              if (glow > th) setPx(x, y, targetKey === "night" ? P.skyLow : P.cloudLit);
+            }
+          }
+        }
+
+        // 5. DRIFTING DITHERED CLOUDS
+        for (const cl of clouds) {
+          cl.x += cl.speed * dt * (curRain > 0.4 ? 2.1 : 1);
+          if (cl.x > W + 16) cl.x = -cl.w - 10;
+          const x0 = Math.round(cl.x), y0 = Math.round(cl.y);
+          for (let dy = -cl.h; dy <= 4; dy++) {
+            for (let dx = 0; dx < cl.w; dx++) {
+              const nx = (dx / cl.w) * 2 - 1;
+              const bump = Math.sin((dx / cl.w) * Math.PI) * 0.72 + Math.sin((dx / cl.w) * Math.PI * 3) * 0.24;
+              const topY = -bump * cl.h;
+              if (dy < topY || dy > 2) continue;
+              const edgeFade = Math.min(1, (1 - Math.abs(nx)) * 3.5);
+              if (edgeFade < 0.2) continue;
+              const shade = (dy - topY) / (cl.h + 2);
+              const pxX = x0 + dx, pxY = y0 + dy;
+              if (shade < 0.42) {
+                setPx(pxX, pxY, ditherMix(pxX, pxY, P.cloudLit, P.sun, (0.42 - shade) * 1.4 * edgeFade));
+              } else {
+                setPx(pxX, pxY, ditherMix(pxX, pxY, P.cloudLit, P.cloudShade, shade));
+              }
+            }
+          }
+        }
+
+        // 6. BACK MOUNTAIN RIDGE
+        for (let x = 0; x < W; x++) {
+          const top = HORIZON - backMtnHeights[x];
+          for (let y = Math.max(0, top); y < HORIZON; y++) {
+            const slope = (backMtnHeights[x] - backMtnHeights[Math.min(W - 1, x + 2)]);
+            const t = (y - top) / 28;
+            const c = slope < 0 ? ditherMix(x, y, P.mtnLit, P.mtnShade, t * 0.85) : P.mtnShade;
+            setPx(x, y, c);
+          }
+        }
+
+        // 7. MAIN DRAMATIC MOUNTAIN PEAK (Left-Center)
+        const sunFromLeft = celestialX < 120;
+        for (let x = 0; x < W; x++) {
+          const mh = mtnHeights[x];
+          if (mh <= 0) continue;
+          const top = HORIZON - mh;
+          const slope = mh - mtnHeights[Math.max(0, x - 3)];
+          const litSide = sunFromLeft ? slope > -0.25 : slope < 0.25;
+          for (let y = Math.max(0, top); y < HORIZON; y++) {
+            const depth = (y - top) / Math.max(10, mh);
+            if (litSide) {
+              setPx(x, y, ditherMix(x, y, P.mtnLit, P.mtnShade, depth * 0.72));
+            } else {
+              setPx(x, y, ditherMix(x, y, P.mtnShade, P.trees, depth * 0.44));
+            }
+          }
+        }
+
+        // 8. GLIDING PIXEL BIRDS (Morning & Evening)
+        if (curBirds > 0.25) {
+          for (const b of birds) {
+            b.x += b.speed * dt;
+            if (b.x > W + 20) b.x = -24;
+            const bx = Math.round(b.x), by = Math.round(b.y + Math.sin(timeSec * 1.4 + b.phase) * 2);
+            const wing = Math.sin(timeSec * 7 + b.phase) > 0 ? -1 : 1;
+            setPx(bx, by, P.fg);
+            setPx(bx - 1, by + wing, P.fg);
+            setPx(bx + 1, by + wing, P.fg);
+            setPx(bx - 2, by + wing * 2, P.fg);
+            setPx(bx + 2, by + wing * 2, P.fg);
+          }
+        }
+
+        // 9. DISTANT SHORE & EVERGREEN PINE TREELINE
+        for (let x = 0; x < W; x++) {
+          const th = treeHeights[x];
+          for (let y = HORIZON - th; y < HORIZON; y++) {
+            setPx(x, y, ditherMix(x, y, P.trees, P.fg, (y - (HORIZON - th)) / Math.max(6, th)));
+          }
+        }
+        // Individual jagged pine spires on the right bank
+        const pines = [232, 248, 260, 276, 290, 304];
+        for (let i = 0; i < pines.length; i++) {
+          const px0 = pines[i];
+          const ph = 20 + (i % 3) * 10;
+          for (let ry = 0; ry < ph; ry++) {
+            const halfW = Math.floor((ry / ph) * 8) + ((ry % 4 === 0) ? 1 : 0);
+            for (let rx = -halfW; rx <= halfW; rx++) {
+              setPx(px0 + rx, HORIZON - ph + ry, P.trees);
+            }
+          }
+        }
+
+        // 10. COZY LAKESIDE CABIN & PIER (right side ~ x=202..242)
+        const cabX = 204, cabY = HORIZON - 16;
+        // Pier extending into water
+        for (let px0 = 178; px0 < cabX + 4; px0++) {
+          setPx(px0, HORIZON, P.fg);
+          setPx(px0, HORIZON + 1, P.trees);
+          if (px0 % 8 === 0) {
+            setPx(px0, HORIZON + 2, P.fg);
+            setPx(px0, HORIZON + 3, P.fg);
+          }
+        }
+        // Cabin chimney
+        for (let y = cabY - 12; y < cabY - 4; y++) {
+          for (let x = cabX + 24; x < cabX + 29; x++) setPx(x, y, P.cabinRoof);
+        }
+        // Cabin smoke puffs
+        smokeTimer -= dt;
+        if (smokeTimer <= 0) {
+          smoke.push({ x: cabX + 26, y: cabY - 13, age: 0, maxAge: 3.4 });
+          smokeTimer = 0.65;
+        }
+        // Cabin main walls
+        for (let y = cabY; y < HORIZON; y++) {
+          for (let x = cabX; x < cabX + 34; x++) {
+            setPx(x, y, x < cabX + 16 ? P.cabinWall : ditherMix(x, y, P.cabinWall, P.cabinRoof, 0.62));
+          }
+        }
+        // Triangular gable wall on the left half
+        for (let ry = 0; ry < 9; ry++) {
+          const halfW = ry;
+          for (let x = cabX + 8 - halfW; x <= cabX + 8 + halfW; x++) {
+            setPx(x, cabY - 9 + ry, P.cabinWall);
+          }
+        }
+        // Pitched cottage roof ridge & dark overhang (extends across right wing)
+        for (let ry = 0; ry < 11; ry++) {
+          const leftEdge = cabX + 8 - ry;
+          const rightPeak = cabX + 26 + ry;
+          // Left roof slope trim
+          setPx(leftEdge - 1, cabY - 10 + ry, P.cabinRoof);
+          setPx(leftEdge,     cabY - 10 + ry, P.cabinRoof);
+          setPx(leftEdge + 1, cabY - 10 + ry, P.cabinRoof);
+          // Right roof body behind gable
+          for (let x = cabX + 9 + ry; x <= Math.min(cabX + 36, rightPeak); x++) {
+            setPx(x, cabY - 10 + ry, P.cabinRoof);
+          }
+          // Roof overhang peak top cap
+          if (ry === 0) {
+            for (let x = cabX + 7; x <= cabX + 27; x++) setPx(x, cabY - 10, P.cabinRoof);
+          }
+        }
+        // Warm glowing windows (3 main + 1 tiny attic gable window)
+        const winCoords = [
+          [cabX + 3,  cabY + 4, 4, 4],
+          [cabX + 10, cabY + 4, 4, 4],
+          [cabX + 22, cabY + 4, 6, 4],
+          [cabX + 7,  cabY - 4, 3, 3]
+        ];
+        for (const [wx, wy, ww, wh] of winCoords) {
+          for (let y = wy; y < wy + wh; y++) {
+            for (let x = wx; x < wx + ww; x++) {
+              const mullion = (ww >= 4 && x === wx + Math.floor(ww / 2)) && (y === wy + 1);
+              setPx(x, y, mullion ? P.cabinRoof : P.window);
+            }
+          }
+        }
+        // Cabin smoke drawn rising gently
+        for (let i = smoke.length - 1; i >= 0; i--) {
+          const s = smoke[i];
+          s.age += dt;
+          s.x += dt * (4.5 + Math.sin(timeSec + i) * 2);
+          s.y -= dt * 8.5;
+          const fade = 1 - s.age / s.maxAge;
+          if (fade <= 0) {
+            smoke.splice(i, 1);
+            continue;
+          }
+          const r = Math.floor(1 + (1 - fade) * 3.2);
+          for (let dy = -r; dy <= r; dy++) {
+            for (let dx = -r; dx <= r; dx++) {
+              if (dx * dx + dy * dy <= r * r) {
+                const th = (BAYER4[((Math.round(s.y) + dy) & 3) * 4 + ((Math.round(s.x) + dx) & 3)] + 0.5) / 16;
+                if (fade * 0.65 > th) setPx(Math.round(s.x) + dx, Math.round(s.y) + dy, P.cloudLit);
+              }
+            }
+          }
+        }
+
+        // 11. ANIMATED LAKE & SHIMMERING REFLECTIONS
+        for (let y = HORIZON; y < H; y++) {
+          const v = (y - HORIZON) / (H - HORIZON);
+          const wave = Math.sin(y * 0.55 - timeSec * 2.2) * 1.4;
+          for (let x = 0; x < W; x++) {
+            let col = ditherMix(x, y, P.lakeMid, P.lakeDeep, Math.min(1, v * 1.35));
+
+            // Shimmering sky sheen near shoreline
+            if (v < 0.25) {
+              const sMix = (1 - v / 0.25) * 0.36;
+              col = ditherMix(x, y, col, P.lakeLit, sMix);
+            }
+
+            // Iconic Sun / Moon vertical shimmering ribbon reflection!
+            const ribbonHalf = (6 + v * 22) * (targetKey === "rain" ? 0.65 : 1);
+            const shimmerX = celestialX + Math.sin(y * 0.48 + timeSec * 3.1) * (2.5 + v * 6.5);
+            const dRibbon = Math.abs(x - shimmerX);
+            if (dRibbon < ribbonHalf && v < 0.88 && targetKey !== "rain") {
+              const intensity = (1 - dRibbon / ribbonHalf) * (1 - v * 0.55);
+              const sparkle = (Math.sin(x * 0.6 + y * 0.9 - timeSec * 4) * 0.5 + 0.5);
+              const th = (BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+              if (intensity * (0.65 + sparkle * 0.55) > th) {
+                col = intensity > 0.58 ? P.sun : P.lakeLit;
+              }
+            }
+
+            // Inverted cabin wall + warm glowing window reflection
+            if (y < HORIZON + 22 && x >= cabX && x < cabX + 34) {
+              const rx = x + Math.round(wave);
+              const refY = y - HORIZON;
+              if (refY % 2 === 0 && rx >= cabX && rx < cabX + 34) {
+                const winHit =
+                  (rx >= cabX + 4 && rx < cabX + 8) ||
+                  (rx >= cabX + 11 && rx < cabX + 15) ||
+                  (rx >= cabX + 22 && rx < cabX + 28);
+                if (winHit && refY >= 4 && refY <= 12) {
+                  col = P.window;
+                } else if (refY < 14) {
+                  col = ditherMix(x, y, col, P.cabinWall, 0.28);
+                }
+              }
+            }
+
+            setPx(x, y, col);
+          }
+        }
+
+        // 12. GENTLY BOBBING ROWBOAT
+        const boatX = Math.round(132 + Math.sin(timeSec * 0.55) * 3);
+        const boatY = Math.round(134 + Math.sin(timeSec * 1.9) * 0.9);
+        for (let dx = -12; dx <= 12; dx++) setPx(boatX + dx, boatY, P.sun);
+        for (let dx = -10; dx <= 10; dx++) setPx(boatX + dx, boatY + 1, P.cabinRoof);
+        for (let dx = -7; dx <= 7; dx++) setPx(boatX + dx, boatY + 2, P.fg);
+        // Subtle ripple line beneath boat
+        for (let dx = -14; dx <= 14; dx += 3) {
+          setPx(boatX + dx + Math.round(Math.sin(timeSec * 3) * 1), boatY + 4, P.lakeLit);
+        }
+
+        // 13. FALLING PIXEL RAIN & LAKE SPLASH RINGS
+        if (curRain > 0.2) {
+          for (const rd of rainDrops) {
+            rd.x -= rd.speed * 0.28 * dt;
+            rd.y += rd.speed * dt;
+            if (rd.y > H - 22 || rd.x < 0) {
+              if (rd.y > HORIZON + 8 && rd.y < H - 18 && ripples.length < 18) {
+                ripples.push({ x: rd.x, y: rd.y, r: 1, maxR: 7 + Math.random() * 5 });
+              }
+              rd.y = Math.random() * 20;
+              rd.x = Math.random() * (W + 40);
+            }
+            for (let s = 0; s < rd.len; s++) {
+              setPx(Math.round(rd.x - s * 0.25), Math.round(rd.y + s), s === rd.len - 1 ? P.sun : P.cloudLit);
+            }
+          }
+        }
+
+        // Expanding elliptical lake ripples (from rain OR user tapping the water!)
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += dt * 11;
+          if (rp.r >= rp.maxR) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          const steps = Math.max(12, Math.floor(rp.r * 5));
+          for (let a = 0; a < steps; a++) {
+            const ang = (a / steps) * Math.PI * 2;
+            const rx = Math.round(rp.x + Math.cos(ang) * rp.r * 1.9);
+            const ry = Math.round(rp.y + Math.sin(ang) * rp.r * 0.55);
+            if (ry >= HORIZON && ry < H - 4) setPx(rx, ry, P.sun);
+          }
+        }
+
+        // 14. FOREGROUND DARK SILHOUETTE BANK & CATTAILS/REEDS
+        for (let x = 0; x < W; x++) {
+          const curveL = x < 92 ? Math.pow(1 - x / 92, 2) * 26 : 0;
+          const curveR = x > 228 ? Math.pow((x - 228) / 92, 2) * 28 : 0;
+          const bankY = Math.round(H - 12 - curveL - curveR + Math.sin(x * 0.14) * 2);
+          for (let y = bankY; y < H; y++) setPx(x, y, P.fg);
+        }
+        // Swaying foreground reeds & cattails
+        const reedPositions = [12, 19, 27, 36, 48, 56, 66, 268, 282, 294, 306];
+        for (let i = 0; i < reedPositions.length; i++) {
+          const rx0 = reedPositions[i];
+          const rh = 18 + (i % 4) * 8;
+          const sway = Math.sin(timeSec * 1.6 + i * 0.9) * (curRain > 0.4 ? 3 : 1.5);
+          for (let h = 0; h < rh; h++) {
+            const frac = h / rh;
+            const rx = Math.round(rx0 + sway * frac * frac);
+            const ry = H - 14 - h;
+            setPx(rx, ry, P.fg);
+            if (i % 2 === 0 && h > rh - 9 && h < rh - 2) {
+              setPx(rx - 1, ry, P.fg);
+              setPx(rx + 1, ry, P.fg);
+            }
+          }
+        }
+
+        // 15. SOFT GLOWING FIREFLIES (Evening & Night)
+        if (curFireflies > 0.15) {
+          for (const ff of fireflies) {
+            const glow = Math.sin(timeSec * ff.speed * 2 + ff.phase) * 0.5 + 0.5;
+            if (glow * curFireflies < 0.42) continue;
+            const fx = Math.round(ff.x + Math.sin(timeSec * ff.speed + ff.phase) * 5);
+            const fy = Math.round(ff.y + Math.cos(timeSec * ff.speed * 0.8 + ff.phase) * 4);
+            setPx(fx, fy, P.window);
+          }
+        }
+
+        // 16. GIANT CHUNKY PIXEL CLOCK (top-right sky, with vertical roll transition!)
+        const now = new Date();
+        const h24 = scrubHour !== null ? scrubHour : now.getHours();
+        const min = scrubHour !== null ? 0 : now.getMinutes();
+        const h12 = h24 % 12 || 12;
+        const ampm = h24 >= 12 ? "PM" : "AM";
+        const newTimeStr = `${String(h12).padStart(2, " ")}:${String(min).padStart(2, "0")}`;
+
+        if (newTimeStr !== currTimeStr) {
+          prevTimeStr = currTimeStr || newTimeStr;
+          currTimeStr = newTimeStr;
+          lastRollMs = performance.now();
+          for (let i = 0; i < 4; i++) {
+            const mapIdx = i < 2 ? i : i + 1;
+            digitAnim[i] = prevTimeStr[mapIdx] !== currTimeStr[mapIdx] ? 0 : 1;
+          }
+        }
+        const elapsedRoll = Math.min(1, (performance.now() - lastRollMs) / 420);
+        const easedRoll = 1 - Math.pow(1 - elapsedRoll, 3);
+
+        const scale = 5;
+        const glyphH = 7 * scale;
+        const baseY = 14;
+        const chars = currTimeStr.split("");
+        const prevChars = (prevTimeStr || currTimeStr).split("");
+        const totalW = chars.reduce((acc, ch) => acc + (ch === ":" ? 1 : 5) * scale + 3, -3);
+        let drawX = W - 16 - totalW;
+        const shadowCol = targetKey === "night" ? [3, 6, 12] : lerpRGB(P.fg, [0, 0, 0], 0.38);
+        const blinkColon = scrubHour !== null || (now.getSeconds() % 2 === 0);
+
+        for (let i = 0; i < chars.length; i++) {
+          const ch = chars[i];
+          const pch = prevChars[i];
+          const adv = (ch === ":" ? 1 : 5) * scale + 3;
+          if (ch === ":") {
+            if (blinkColon) drawGlyph(":", drawX, baseY, scale, P.sun, shadowCol, 0, H);
+          } else if (ch !== " ") {
+            if (pch !== ch && pch !== " " && elapsedRoll < 1) {
+              const offset = Math.round(easedRoll * (glyphH + 6));
+              drawGlyph(pch, drawX, baseY - offset, scale, P.sun, shadowCol, baseY - 2, baseY + glyphH + 2);
+              drawGlyph(ch, drawX, baseY + (glyphH + 6) - offset, scale, P.sun, shadowCol, baseY - 2, baseY + glyphH + 2);
+            } else {
+              drawGlyph(ch, drawX, baseY, scale, P.sun, shadowCol, 0, H);
+            }
+          }
+          drawX += adv;
+        }
+
+        // Tiny AM/PM pixel tag directly beneath the clock right-aligned
+        const ampmScale = 2;
+        const ampmX = W - 16 - (ampm.length * 5 * ampmScale + 3);
+        drawGlyph(ampm[0], ampmX, baseY + glyphH + 6, ampmScale, P.sun, shadowCol, 0, H);
+        drawGlyph(ampm[1], ampmX + 5 * ampmScale + 3, baseY + glyphH + 6, ampmScale, P.sun, shadowCol, 0, H);
+
+        // Subtle thunderstorm lightning flash when real WMO code >= 95
+        const curCode = weatherData?.current?.weather_code;
+        if (targetKey === "rain" && isStormWMO(curCode) && sceneMode === "auto") {
+          nextLightning -= dt;
+          if (nextLightning <= 0) {
+            lightningFlash = 0.85;
+            nextLightning = 7 + Math.random() * 11;
+          }
+        }
+        if (lightningFlash > 0.02) {
+          lightningFlash = Math.max(0, lightningFlash - dt * 4.5);
+          const fAmt = lightningFlash * 0.65;
+          for (let i = 0; i < (HORIZON * W * 4); i += 4) {
+            px[i]     = Math.min(255, px[i]     + (255 - px[i])     * fAmt);
+            px[i + 1] = Math.min(255, px[i + 1] + (255 - px[i + 1]) * fAmt);
+            px[i + 2] = Math.min(255, px[i + 2] + (240 - px[i + 2]) * fAmt);
+          }
+        }
+
+        // Push buffer to canvas
+        ctx.putImageData(imgData, 0, 0);
+
+        // Update live weather HUD
+        const dateLabel = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+        const dispH = getDisplayHour();
+        document.getElementById("hudDateChip").textContent = dateLabel;
+        document.getElementById("hudPlace").textContent = weatherLoc?.name || "Set City";
+
+        if (weatherData?.current) {
+          const isScrubbing = scrubHour !== null;
+          const tC = isScrubbing
+            ? weatherData.hourly?.temperature_2m?.[dispH]
+            : weatherData.current.temperature_2m;
+          const wCode = isScrubbing
+            ? weatherData.hourly?.weather_code?.[dispH]
+            : weatherData.current.weather_code;
+          document.getElementById("hudTempBtn").textContent = fmtTemp(tC, true);
+          document.getElementById("hudCondition").textContent =
+            sceneMode === "auto" || isScrubbing ? describeWMO(wCode) : targetPal.label;
+
+          const hi = weatherData.hourly?.temperature_2m?.length
+            ? Math.max(...weatherData.hourly.temperature_2m.slice(0, 24))
+            : null;
+          const lo = weatherData.hourly?.temperature_2m?.length
+            ? Math.min(...weatherData.hourly.temperature_2m.slice(0, 24))
+            : null;
+          const srIso = weatherData.daily?.sunrise?.[0];
+          const ssIso = weatherData.daily?.sunset?.[0];
+          const sunNote = targetKey === "night" || targetKey === "morning"
+            ? (srIso ? `Sunrise ${fmtIsoClock(srIso)}` : "")
+            : (ssIso ? `Sunset ${fmtIsoClock(ssIso)}` : "");
+          const hlNote = hi != null && lo != null ? `H ${fmtTemp(hi)} L ${fmtTemp(lo)}` : "";
+          document.getElementById("hudSubMeta").textContent =
+            [sunNote, hlNote].filter(Boolean).join(" · ") || "Live weather active";
+        } else {
+          document.getElementById("hudTempBtn").textContent = "--°";
+          document.getElementById("hudCondition").textContent = weatherLoading ? "Loading weather…" : targetPal.label;
+          document.getElementById("hudSubMeta").textContent =
+            weatherError || "Tap city name to set your location";
+        }
+
+        document.getElementById("hudLiveBadge").textContent =
+          scrubHour !== null ? "PREVIEW" : (sceneMode === "auto" ? "LIVE" : targetKey.toUpperCase());
+      }
+
+      /* ============================================================
+         4. INTERACTIVE 24-HOUR SCRUBBABLE BAR CHART (Live Temps!)
+         ============================================================ */
+      const FALLBACK_BAR_HEIGHTS = [
+        30, 26, 22, 18, 18, 22,
+        28, 36, 46, 56, 66, 76,
+        84, 92, 96, 88, 76, 66,
+        58, 52, 48, 42, 36, 30
+      ];
+
+      function getBarHeights() {
+        const temps = weatherData?.hourly?.temperature_2m;
+        if (!temps || temps.length < 24) return FALLBACK_BAR_HEIGHTS;
+        const slice = temps.slice(0, 24);
+        const minT = Math.min(...slice);
+        const maxT = Math.max(...slice);
+        const span = Math.max(2, maxT - minT);
+        return slice.map((t) => Math.round(22 + ((t - minT) / span) * 76));
+      }
+
+      function drawCursorIcon(type) {
+        const ic = document.getElementById("cursorIcon");
+        const c = ic.getContext("2d");
+        c.clearRect(0, 0, 16, 16);
+        const pal = PALETTES[targetKey];
+        c.fillStyle = pal.panelText;
+
+        if (type === "moon") {
+          const rows = [
+            "0000111000000000",
+            "0001110000000000",
+            "0011100000000000",
+            "0111100000000000",
+            "0111100000000000",
+            "0111110000000000",
+            "0111111000001000",
+            "0111111111111000",
+            "0011111111110000",
+            "0011111111100000",
+            "0001111111000000",
+            "0000111100000000"
+          ];
+          for (let y = 0; y < rows.length; y++) {
+            for (let x = 0; x < 16; x++) {
+              if (rows[y][x] === "1") c.fillRect(x + 1, y + 2, 1, 1);
+            }
+          }
+        } else if (type === "rain") {
+          const rows = [
+            "0000001000000000",
+            "0000011100000000",
+            "0000111110000000",
+            "0001111111000000",
+            "0011111111100000",
+            "0011111111100000",
+            "0011111111100000",
+            "0001111111000000",
+            "0000111110000000",
+            "0000011100000000"
+          ];
+          for (let y = 0; y < rows.length; y++) {
+            for (let x = 0; x < 16; x++) {
+              if (rows[y][x] === "1") c.fillRect(x + 1, y + 3, 1, 1);
+            }
+          }
+        } else {
+          // Chunky pixel sun disc
+          for (let y = 0; y < 14; y++) {
+            for (let x = 0; x < 14; x++) {
+              const dx = x - 6.5, dy = y - 6.5;
+              if (dx * dx + dy * dy <= 34) c.fillRect(x + 1, y + 1, 1, 1);
+            }
+          }
+        }
+      }
+
+      function renderTimeline() {
+        const barsRow = document.getElementById("barsRow");
+        const activeHour = getDisplayHour();
+        const heights = getBarHeights();
+        barsRow.innerHTML = heights.map((pct, h) => {
+          const cls = ["t-bar"];
+          if (h === activeHour) cls.push("active");
+          else if (h > activeHour) cls.push("future");
+          const rainySlot = weatherData?.hourly
+            ? isHourRainy(h)
+            : (targetKey === "rain" && h >= 12 && h <= 17);
+          if (rainySlot && h !== activeHour) cls.push("rain-slot");
+          return `<div class="${cls.join(" ")}" data-hour="${h}" style="height:${Math.max(18, pct)}%"></div>`;
+        }).join("");
+
+        const cursor = document.getElementById("timelineCursor");
+        const leftPct = ((activeHour + 0.5) / 24) * 100;
+        cursor.style.left = `${leftPct}%`;
+        const hTemp = weatherData?.hourly?.temperature_2m?.[activeHour];
+        document.getElementById("cursorTime").textContent =
+          hTemp != null ? `${formatHourLabel(activeHour)} · ${fmtTemp(hTemp)}` : formatHourLabel(activeHour);
+        const iconType =
+          (weatherData?.hourly && isHourRainy(activeHour) && scrubHour !== null)
+            ? "rain"
+            : PALETTES[targetKey].icon;
+        drawCursorIcon(iconType);
+      }
+
+      function scrubFromPointer(clientX) {
+        const wrap = document.getElementById("barsRow");
+        const rect = wrap.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(0.999, (clientX - rect.left) / rect.width));
+        const h = Math.floor(ratio * 24);
+        if (scrubResetTimer) {
+          clearTimeout(scrubResetTimer);
+          scrubResetTimer = null;
+        }
+        if (h !== scrubHour) {
+          scrubHour = h;
+          renderTimeline();
+        }
+      }
+
+      const timelineWrap = document.getElementById("timelineWrap");
+      timelineWrap.addEventListener("pointerdown", (e) => {
+        isDraggingTimeline = true;
+        document.getElementById("timelineCursor").classList.add("dragging");
+        timelineWrap.setPointerCapture(e.pointerId);
+        scrubFromPointer(e.clientX);
+      });
+      timelineWrap.addEventListener("pointermove", (e) => {
+        if (isDraggingTimeline) scrubFromPointer(e.clientX);
+      });
+      timelineWrap.addEventListener("pointerup", () => {
+        isDraggingTimeline = false;
+        document.getElementById("timelineCursor").classList.remove("dragging");
+        if (scrubResetTimer) clearTimeout(scrubResetTimer);
+        scrubResetTimer = setTimeout(() => {
+          scrubHour = null;
+          renderTimeline();
+        }, 5000);
+      });
+
+      // Tap lake for water ripple, tap cabin for chimney smoke burst
+      document.getElementById("sceneViewport").addEventListener("click", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const pxX = ((e.clientX - rect.left) / rect.width) * W;
+        const pxY = ((e.clientY - rect.top) / rect.height) * H;
+        if (pxY >= HORIZON && pxY < H - 8) {
+          ripples.push({ x: pxX, y: pxY, r: 1, maxR: 15 });
+        } else if (pxX >= 198 && pxX <= 246 && pxY >= HORIZON - 28 && pxY < HORIZON) {
+          for (let i = 0; i < 4; i++) {
+            smoke.push({ x: 230 + (Math.random() - 0.5) * 4, y: HORIZON - 28 - i * 3, age: 0, maxAge: 3.6 });
+          }
+        }
+      });
+
+      /* ============================================================
+         5. CALENDAR & TO-DO LIST
+         ============================================================ */
+      const WDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+      document.getElementById("calWeekdays").innerHTML = WDAYS.map((w) => `<div class="cal-wd">${w}</div>`).join("");
+
+      function renderCalendar() {
+        const first = new Date(calYear, calMonth, 1);
+        const startDay = first.getDay();
+        const total = new Date(calYear, calMonth + 1, 0).getDate();
+        const prevTotal = new Date(calYear, calMonth, 0).getDate();
+        const todayKey = dateKey(new Date());
+
+        document.getElementById("calTitle").textContent = first
+          .toLocaleDateString(undefined, { month: "short", year: "numeric" })
+          .toUpperCase();
+
+        const cells = [];
+        for (let i = startDay - 1; i >= 0; i--) {
+          cells.push(makeCell(new Date(calYear, calMonth - 1, prevTotal - i), prevTotal - i, true, todayKey));
+        }
+        for (let d = 1; d <= total; d++) {
+          cells.push(makeCell(new Date(calYear, calMonth, d), d, false, todayKey));
+        }
+        const rem = cells.length % 7 === 0 ? 0 : 7 - (cells.length % 7);
+        for (let d = 1; d <= rem; d++) {
+          cells.push(makeCell(new Date(calYear, calMonth + 1, d), d, true, todayKey));
+        }
+
+        const grid = document.getElementById("calGrid");
+        grid.innerHTML = cells.join("");
+        grid.querySelectorAll(".cal-cell").forEach((el) => {
+          el.addEventListener("click", () => {
+            selectedDateKey = el.dataset.date;
+            const [y, m] = selectedDateKey.split("-").map(Number);
+            calYear = y;
+            calMonth = m - 1;
+            renderCalendar();
+          });
+        });
+
+        const [sy, sm, sd] = selectedDateKey.split("-").map(Number);
+        const selLabel = new Date(sy, sm - 1, sd).toLocaleDateString(undefined, {
+          weekday: "short",
+          month: "short",
+          day: "numeric"
+        }).toUpperCase();
+        const leftCount = todos.filter((t) => !t.done).length;
+        document.getElementById("calMeta").innerHTML = `
+          <span>${selectedDateKey === todayKey ? "TODAY · " : ""}${selLabel}</span>
+          <span>${leftCount} ACTIVE</span>`;
+      }
+
+      function makeCell(d, num, other, todayKey) {
+        const k = dateKey(d);
+        const cls = ["cal-cell"];
+        if (other) cls.push("other");
+        if (k === todayKey) cls.push("today");
+        if (k === selectedDateKey) cls.push("selected");
+        const dot = k === todayKey ? `<span class="cal-dot"></span>` : "";
+        return `<button class="${cls.join(" ")}" type="button" data-date="${k}">${num}${dot}</button>`;
+      }
+
+      function renderTodos() {
+        const list = document.getElementById("todoList");
+        const countEl = document.getElementById("todoCount");
+        const clearBtn = document.getElementById("clearDoneBtn");
+
+        const left = todos.filter((t) => !t.done).length;
+        const done = todos.length - left;
+        countEl.textContent = left === 0 && todos.length > 0 ? "DONE" : String(left);
+        clearBtn.hidden = done === 0;
+
+        if (todos.length === 0) {
+          list.innerHTML = `<li class="todo-empty">ALL CLEAR.<br/>TAP THE MIC BELOW<br/>TO SPEAK A TASK.</li>`;
+          renderCalendar();
+          return;
+        }
+
+        list.innerHTML = todos
+          .map(
+            (t) => `
+          <li class="todo-item ${t.done ? "done" : ""}" data-id="${esc(t.id)}">
+            <button class="todo-check" type="button" aria-label="Toggle done">
+              <svg viewBox="0 0 12 12" fill="currentColor">
+                <rect x="2" y="6" width="2" height="2"/>
+                <rect x="4" y="8" width="2" height="2"/>
+                <rect x="6" y="6" width="2" height="2"/>
+                <rect x="8" y="4" width="2" height="2"/>
+                <rect x="9" y="2" width="2" height="2"/>
+              </svg>
+            </button>
+            <div class="todo-body">
+              <div class="todo-text">${esc(t.text)}</div>
+              <div class="todo-time">${esc(t.via || "TODAY")}</div>
+            </div>
+            <button class="todo-del" type="button" aria-label="Delete task">×</button>
+          </li>`
+          )
+          .join("");
+
+        list.querySelectorAll(".todo-item").forEach((el) => {
+          const id = el.dataset.id;
+          el.querySelector(".todo-check").addEventListener("click", () => toggleTodo(id));
+          el.querySelector(".todo-body").addEventListener("click", () => toggleTodo(id));
+          el.querySelector(".todo-del").addEventListener("click", () => deleteTodo(id));
+        });
+
+        renderCalendar();
+      }
+
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      function toggleTodo(id) {
+        todos = todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
+        saveJSON(STORAGE_TODOS, todos);
+        renderTodos();
+      }
+
+      function deleteTodo(id) {
+        todos = todos.filter((t) => t.id !== id);
+        saveJSON(STORAGE_TODOS, todos);
+        renderTodos();
+      }
+
+      function handleVoiceCommand(rawText, sourceLabel = "VOICE") {
+        const cleaned = rawText
+          .trim()
+          .replace(/^(hey|ok|okay|please)\s+/i, "")
+          .replace(/^(add|remind me to|put on (my )?(to[- ]?do|list)|new task|to[- ]?do)\s+/i, "")
+          .replace(/[.!?]+$/, "")
+          .trim();
+
+        if (!cleaned) return;
+
+        if (/^(what('?s| is) the )?(weather|temperature|forecast)(\s+today|\s+outside)?$/i.test(cleaned)) {
+          if (weatherData?.current) {
+            const c = weatherData.current;
+            const hr = new Date().getHours();
+            const rp = weatherData.hourly?.precipitation_probability?.[hr] ?? 0;
+            showBubble(`${(weatherLoc?.name || "LOCAL").toUpperCase()}: ${fmtTemp(c.temperature_2m, true)} · ${describeWMO(c.weather_code).toUpperCase()} · RAIN ${rp}%`, 4200);
+          } else {
+            showBubble("FETCHING WEATHER…", 2600);
+            initWeatherLocation(true);
+          }
+          return;
+        }
+        if (/^(refresh|update)\s+weather$/i.test(cleaned)) {
+          fetchWeather(true);
+          showBubble("REFRESHING WEATHER…", 2200);
+          return;
+        }
+        if (/^(clear|remove|delete)\s+(done|completed|finished)(\s+tasks?)?$/i.test(cleaned)) {
+          const before = todos.length;
+          todos = todos.filter((t) => !t.done);
+          saveJSON(STORAGE_TODOS, todos);
+          renderTodos();
+          showBubble(`CLEARED ${before - todos.length} DONE`, 2600);
+          return;
+        }
+
+        const timeLabel = new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toUpperCase();
+        const text = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+        todos.unshift({
+          id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          text,
+          done: false,
+          via: `${sourceLabel} · ${timeLabel}`
+        });
+        saveJSON(STORAGE_TODOS, todos);
+        renderTodos();
+        showBubble(`ADDED: “${text}”`, 3000);
+      }
+
+      /* ============================================================
+         6. VOICE MICROPHONE (Web Speech API + Demo Simulation)
+         ============================================================ */
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      function showBubble(msg, autoHideMs = 0, showDemo = false) {
+        const b = document.getElementById("voiceBubble");
+        const t = document.getElementById("voiceText");
+        const d = document.getElementById("demoVoiceBtn");
+        if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = null; }
+        t.textContent = msg;
+        d.hidden = !showDemo;
+        b.classList.add("visible");
+        if (autoHideMs > 0) {
+          bubbleTimer = setTimeout(() => b.classList.remove("visible"), autoHideMs);
+        }
+      }
+
+      function setListening(active) {
+        isListening = active;
+        document.getElementById("micRow").classList.toggle("listening", active);
+        document.getElementById("micCaption").textContent = active ? "Listening…" : "Tap & Speak";
+      }
+
+      function runVoiceDemo() {
+        const phrase = DEMO_PHRASES[demoIdx % DEMO_PHRASES.length];
+        demoIdx += 1;
+        setListening(true);
+        const words = phrase.split(" ");
+        let i = 0;
+        const iv = setInterval(() => {
+          i += 1;
+          showBubble(`“${words.slice(0, i).join(" ")}”`);
+          if (i >= words.length) {
+            clearInterval(iv);
+            setTimeout(() => {
+              setListening(false);
+              handleVoiceCommand(phrase, "DEMO");
+            }, 340);
+          }
+        }, 230);
+      }
+
+      function startListening() {
+        if (!SpeechRec) {
+          showBubble("Live mic works in Chrome/Edge", 0, true);
+          return;
+        }
+        if (isListening && recognition) {
+          recognition.stop();
+          return;
+        }
+        try {
+          recognition = new SpeechRec();
+          recognition.lang = navigator.language || "en-US";
+          recognition.interimResults = true;
+          recognition.continuous = false;
+          let finalTxt = "";
+
+          recognition.onstart = () => {
+            setListening(true);
+            showBubble("LISTENING…");
+          };
+          recognition.onresult = (ev) => {
+            let interim = "";
+            for (let i = ev.resultIndex; i < ev.results.length; i++) {
+              const part = ev.results[i][0].transcript;
+              if (ev.results[i].isFinal) finalTxt += part;
+              else interim += part;
+            }
+            const shown = (finalTxt || interim).trim();
+            if (shown) showBubble(`“${shown}”`);
+          };
+          recognition.onerror = (ev) => {
+            setListening(false);
+            if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+              showBubble("Mic blocked in preview", 0, true);
+            } else if (ev.error === "no-speech") {
+              showBubble("No speech heard", 2200);
+            } else {
+              showBubble("Voice unavailable here", 0, true);
+            }
+          };
+          recognition.onend = () => {
+            setListening(false);
+            if (finalTxt.trim()) handleVoiceCommand(finalTxt.trim(), "VOICE");
+          };
+          recognition.start();
+        } catch {
+          setListening(false);
+          showBubble("Live mic works in Chrome/Edge", 0, true);
+        }
+      }
+
+      /* ============================================================
+         7. WIRE CONTROLS & START 60FPS ANIMATION LOOP
+         ============================================================ */
+      document.getElementById("calPrev").addEventListener("click", () => {
+        calMonth -= 1;
+        if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+        renderCalendar();
+      });
+      document.getElementById("calNext").addEventListener("click", () => {
+        calMonth += 1;
+        if (calMonth > 11) { calMonth = 0; calYear += 1; }
+        renderCalendar();
+      });
+      document.getElementById("calToday").addEventListener("click", () => {
+        const t = new Date();
+        calYear = t.getFullYear();
+        calMonth = t.getMonth();
+        selectedDateKey = dateKey(t);
+        renderCalendar();
+      });
+
+      document.getElementById("clearDoneBtn").addEventListener("click", () => {
+        todos = todos.filter((t) => !t.done);
+        saveJSON(STORAGE_TODOS, todos);
+        renderTodos();
+      });
+
+      /* ============================================================
+         8. LIVE WEATHER ENGINE (Open-Meteo · Zero API Key Needed)
+         ============================================================ */
+      const DEFAULT_FALLBACK_LOC = { name: "New Delhi", lat: 28.6139, lon: 77.2090 };
+      const cityModal = document.getElementById("cityModal");
+      const cityInput = document.getElementById("citySearchInput");
+      const cityResults = document.getElementById("cityResults");
+
+      function updateWeatherModalStats() {
+        const cur = weatherData?.current;
+        const hr = new Date().getHours();
+        document.getElementById("toggleUnitBtn").textContent = `Unit: °${tempUnit}`;
+        document.getElementById("statHumidity").textContent =
+          cur?.relative_humidity_2m != null ? `${Math.round(cur.relative_humidity_2m)}%` : "--%";
+        document.getElementById("statWind").textContent =
+          cur?.wind_speed_10m != null ? `${Math.round(cur.wind_speed_10m)} km/h` : "-- km/h";
+        const rp = weatherData?.hourly?.precipitation_probability?.[hr];
+        document.getElementById("statRain").textContent = rp != null ? `${Math.round(rp)}%` : "--%";
+
+        const statusEl = document.getElementById("weatherStatusLine");
+        if (weatherLoading) {
+          statusEl.textContent = "Fetching live weather from Open-Meteo…";
+        } else if (weatherError) {
+          statusEl.textContent = weatherError;
+        } else if (weatherFetchedAt) {
+          const ts = new Date(weatherFetchedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+          statusEl.textContent = `${weatherLoc?.name || "Location"} · updated ${ts} (auto-refreshes every 15 min).`;
+        } else {
+          statusEl.textContent = "Data from Open-Meteo · updates every 15 min.";
+        }
+      }
+
+      async function fetchWeather(force = false) {
+        if (!weatherLoc) return;
+        const ageMs = Date.now() - weatherFetchedAt;
+        if (!force && weatherData && ageMs < 15 * 60 * 1000) {
+          updateWeatherModalStats();
+          renderTimeline();
+          return;
+        }
+        weatherLoading = true;
+        weatherError = "";
+        updateWeatherModalStats();
+
+        const url =
+          `https://api.open-meteo.com/v1/forecast` +
+          `?latitude=${encodeURIComponent(weatherLoc.lat)}` +
+          `&longitude=${encodeURIComponent(weatherLoc.lon)}` +
+          `&current=temperature_2m,relative_humidity_2m,weather_code,is_day,wind_speed_10m,precipitation` +
+          `&hourly=temperature_2m,weather_code,precipitation_probability` +
+          `&daily=sunrise,sunset` +
+          `&timezone=auto&forecast_days=1`;
+
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          weatherData = { ...data, fetchedAt: Date.now() };
+          weatherFetchedAt = weatherData.fetchedAt;
+          saveJSON(STORAGE_WEATHER, weatherData);
+          weatherError = "";
+        } catch {
+          weatherError = weatherData
+            ? "Offline · showing last saved weather."
+            : "Weather unavailable offline — check connection.";
+        } finally {
+          weatherLoading = false;
+          renderTimeline();
+          updateWeatherModalStats();
+        }
+      }
+
+      async function reverseGeocode(lat, lon) {
+        try {
+          const r = await fetch(
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=en`
+          );
+          if (!r.ok) return null;
+          const j = await r.json();
+          return j.city || j.locality || j.principalSubdivision || null;
+        } catch {
+          return null;
+        }
+      }
+
+      async function ipGeoFallback(showStatus = true) {
+        if (showStatus) {
+          document.getElementById("weatherStatusLine").textContent = "GPS unavailable — detecting city via network…";
+        }
+        try {
+          const r = await fetch("https://get.geojs.io/v1/ip/geo.json");
+          if (!r.ok) throw new Error("ip geo failed");
+          const j = await r.json();
+          const lat = Number(j.latitude);
+          const lon = Number(j.longitude);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error("bad coords");
+          const city = j.city || j.region || "Local Weather";
+          weatherLoc = { name: city, lat, lon, auto: true, source: "network" };
+          saveJSON(STORAGE_LOC, weatherLoc);
+          weatherError = "";
+          await fetchWeather(true);
+          if (showStatus) {
+            document.getElementById("weatherStatusLine").textContent =
+              `Detected ${city} via network · search above to refine.`;
+          }
+          return true;
+        } catch {
+          if (!weatherLoc) {
+            weatherLoc = { ...DEFAULT_FALLBACK_LOC };
+            saveJSON(STORAGE_LOC, weatherLoc);
+            fetchWeather(true);
+          }
+          if (showStatus) {
+            weatherError = "Auto-detect unavailable here — search your city above.";
+            updateWeatherModalStats();
+          }
+          return false;
+        }
+      }
+
+      function useGpsLocation(showStatus = true) {
+        if (!navigator.geolocation) {
+          ipGeoFallback(showStatus);
+          return;
+        }
+
+        if (showStatus) {
+          document.getElementById("weatherStatusLine").textContent = "Detecting your location…";
+        }
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const lat = Number(pos.coords.latitude.toFixed(4));
+            const lon = Number(pos.coords.longitude.toFixed(4));
+            const detected = (await reverseGeocode(lat, lon)) || "Local Weather";
+            weatherLoc = { name: detected, lat, lon, auto: true, source: "gps" };
+            saveJSON(STORAGE_LOC, weatherLoc);
+            weatherError = "";
+            await fetchWeather(true);
+            setCityModal(false);
+          },
+          () => {
+            // Silently fall back to zero-permission IP city lookup instead of showing "GPS blocked"
+            ipGeoFallback(showStatus);
+          },
+          { timeout: 5000, maximumAge: 600000 }
+        );
+      }
+
+      async function searchCities(query) {
+        const q = query.trim();
+        if (q.length < 2) {
+          cityResults.innerHTML = "";
+          return;
+        }
+        cityResults.innerHTML = `<li class="todo-hint">Searching “${esc(q)}”…</li>`;
+        try {
+          const res = await fetch(
+            `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=en&format=json`
+          );
+          if (!res.ok) throw new Error("lookup failed");
+          const data = await res.json();
+          const list = data.results || [];
+          if (!list.length) {
+            cityResults.innerHTML = `<li class="todo-hint">No matching cities found.</li>`;
+            return;
+          }
+          cityResults.innerHTML = list
+            .map((c, idx) => {
+              const region = [c.admin1, c.country_code].filter(Boolean).join(", ");
+              return `<li><button class="city-opt" type="button" data-idx="${idx}"><span>${esc(c.name)}</span><small>${esc(region)}</small></button></li>`;
+            })
+            .join("");
+          cityResults.querySelectorAll(".city-opt").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const pick = list[Number(btn.dataset.idx)];
+              weatherLoc = { name: pick.name, lat: pick.latitude, lon: pick.longitude, auto: false, source: "manual" };
+              saveJSON(STORAGE_LOC, weatherLoc);
+              cityResults.innerHTML = "";
+              cityInput.value = "";
+              weatherError = "";
+              fetchWeather(true);
+              setCityModal(false);
+            });
+          });
+        } catch {
+          cityResults.innerHTML = `<li class="todo-hint">Search unavailable offline.</li>`;
+        }
+      }
+
+      function setCityModal(open) {
+        cityModal.classList.toggle("open", open);
+        if (open) {
+          updateWeatherModalStats();
+          cityInput.focus();
+        }
+      }
+
+      function initWeatherLocation(forceRefresh = false) {
+        if (weatherLoc) {
+          fetchWeather(forceRefresh);
+        } else {
+          useGpsLocation(false);
+          // Safety fallback if geolocation silently hangs in a sandbox
+          setTimeout(() => {
+            if (!weatherLoc) {
+              ipGeoFallback(false);
+            }
+          }, 2600);
+        }
+      }
+
+      function toggleTempUnit() {
+        tempUnit = tempUnit === "C" ? "F" : "C";
+        saveJSON(STORAGE_UNIT, tempUnit);
+        renderTimeline();
+        updateWeatherModalStats();
+      }
+
+      document.getElementById("hudPlaceBtn").addEventListener("click", () => setCityModal(true));
+      document.getElementById("closeCityBtn").addEventListener("click", () => setCityModal(false));
+      cityModal.addEventListener("click", (e) => {
+        if (e.target === cityModal) setCityModal(false);
+      });
+      document.getElementById("hudTempBtn").addEventListener("click", toggleTempUnit);
+      document.getElementById("toggleUnitBtn").addEventListener("click", toggleTempUnit);
+      document.getElementById("useGpsBtn").addEventListener("click", () => useGpsLocation(true));
+      document.getElementById("refreshWeatherBtn").addEventListener("click", () => fetchWeather(true));
+      document.getElementById("citySearchBtn").addEventListener("click", () => searchCities(cityInput.value));
+      let searchDebounce = null;
+      cityInput.addEventListener("input", () => {
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(() => searchCities(cityInput.value), 300);
+      });
+      cityInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          clearTimeout(searchDebounce);
+          searchCities(cityInput.value);
+        }
+      });
+
+      document.getElementById("micBtn").addEventListener("click", startListening);
+      document.getElementById("demoVoiceBtn").addEventListener("click", runVoiceDemo);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          document.getElementById("voiceBubble").classList.remove("visible");
+          setCityModal(false);
+        }
+      });
+      document.addEventListener("click", (e) => {
+        const dock = document.querySelector(".mic-dock");
+        if (dock && !dock.contains(e.target) && !isListening) {
+          document.getElementById("voiceBubble").classList.remove("visible");
+        }
+      });
+
+      // Initialize palette immediately (no flash)
+      targetKey = getActiveSceneKey();
+      curPal = clonePalColors(PALETTES[targetKey]);
+      curRain = PALETTES[targetKey].rain;
+      curStars = PALETTES[targetKey].stars;
+      curFireflies = PALETTES[targetKey].fireflies;
+      curBirds = PALETTES[targetKey].birds;
+      applyCSSTheme(targetKey);
+      renderTimeline();
+      renderCalendar();
+      renderTodos();
+      initWeatherLocation(false);
+      setInterval(() => fetchWeather(true), 15 * 60 * 1000);
+
+      let lastFrame = performance.now();
+      function tick(nowMs) {
+        const dt = Math.min(0.05, (nowMs - lastFrame) / 1000);
+        lastFrame = nowMs;
+        renderScene(nowMs / 1000, dt);
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
