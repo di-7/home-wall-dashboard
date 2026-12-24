@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <title>Home Wall Dashboard · Living Pixel Edition</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23181728'/%3E%3Crect x='5' y='4' width='6' height='8' fill='%23ffe6a8'/%3E%3Crect x='4' y='5' width='8' height='6' fill='%23ffe6a8'/%3E%3C/svg%3E" />
-  <meta name="description" content="Animated Bayer-dithered pixel-art wall dashboard with live Morning, Noon, Evening, Night, and Rain scenes, scrubbable 24-hour timeline, calendar, persistent to-do list, and bottom-center voice mic." />
+  <meta name="description" content="Animated Bayer-dithered pixel-art wall dashboard with live Morning, Noon, Evening, Night, and Rain scenes, scrubbable 24-hour timeline, calendar, and Alexa-synced to-do list." />
   <style>
     /* ============================================================
        RETRO PIXEL DESIGN SYSTEM
@@ -822,144 +822,32 @@
     }
 
     /* ============================================================
-       BOTTOM-CENTER TACTILE PIXEL MICROPHONE DOCK
+       ALEXA SYNC TOAST NOTIFICATION
        ============================================================ */
-    .mic-dock {
-      position: relative;
-      z-index: 40;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      margin: 12px auto 0;
-      pointer-events: none;
-      width: auto;
-      max-width: calc(100vw - 28px);
-    }
-
-    .voice-bubble {
-      position: absolute;
-      bottom: calc(100% + 8px);
+    .hub-toast {
+      position: fixed;
       left: 50%;
-      pointer-events: none;
+      bottom: 20px;
+      transform: translate(-50%, 16px);
+      z-index: 110;
       background: var(--frame-bg);
       border: 3px solid var(--accent);
-      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.42);
-      padding: 7px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45);
+      padding: 8px 16px;
       font-size: 0.78rem;
       font-weight: 700;
+      letter-spacing: 0.03em;
       color: var(--panel-text);
-      margin: 0;
-      opacity: 0;
-      transform: translate(-50%, 10px);
-      transition: opacity 180ms steps(4, end), transform 180ms steps(4, end);
-      max-width: min(620px, calc(100vw - 32px));
-      width: max-content;
-    }
-
-    .voice-bubble.visible {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translate(-50%, 0);
-    }
-
-    .voice-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 520px;
-    }
-
-    .mic-row {
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .eq-bars {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      height: 24px;
-      opacity: 0;
-      transition: opacity 200ms;
-    }
-
-    .mic-row.listening .eq-bars {
-      opacity: 1;
-    }
-
-    .eq-bar {
-      width: 5px;
-      height: 8px;
-      background: var(--accent);
-      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
-    }
-
-    .mic-row.listening .eq-bar:nth-child(1) { animation: eqJump 0.52s steps(3, end) infinite; }
-    .mic-row.listening .eq-bar:nth-child(2) { animation: eqJump 0.42s steps(4, end) 0.1s infinite; }
-    .mic-row.listening .eq-bar:nth-child(3) { animation: eqJump 0.58s steps(3, end) 0.2s infinite; }
-
-    @keyframes eqJump {
-      0%, 100% { height: 7px; }
-      50% { height: 24px; }
-    }
-
-    .mic-btn {
-      appearance: none;
-      width: 58px;
-      height: 58px;
-      border-radius: 14px;
-      background: var(--accent);
-      color: var(--accent-ink);
-      border: 3px solid var(--panel-text);
-      box-shadow:
-        0 5px 0 var(--accent-dark),
-        0 10px 24px rgba(0, 0, 0, 0.45);
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      position: relative;
-      transition: transform 90ms, box-shadow 90ms, background-color 650ms var(--step-ease);
-    }
-
-    .mic-btn:hover {
-      transform: translateY(-2px);
-      box-shadow:
-        0 8px 0 var(--accent-dark),
-        0 14px 28px rgba(0, 0, 0, 0.5);
-    }
-
-    .mic-btn:active,
-    .mic-row.listening .mic-btn {
-      transform: translateY(4px);
-      box-shadow:
-        0 2px 0 var(--accent-dark),
-        0 6px 14px rgba(0, 0, 0, 0.4);
-    }
-
-    .mic-btn svg {
-      width: 30px;
-      height: 30px;
-      shape-rendering: crispEdges;
-    }
-
-    .mic-caption {
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--panel-text);
-      background: var(--frame-bg);
-      padding: 2px 8px;
-      border: 2px solid var(--panel-line);
+      max-width: min(560px, calc(100vw - 32px));
+      text-align: center;
       pointer-events: none;
+      opacity: 0;
+      transition: opacity 180ms steps(4, end), transform 180ms steps(4, end);
+    }
+
+    .hub-toast.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
     }
 
     /* ============================================================
@@ -1003,13 +891,6 @@
       }
       .todo-list {
         max-height: 225px;
-      }
-      .mic-dock {
-        position: relative;
-        left: auto;
-        bottom: auto;
-        transform: none;
-        margin: 14px auto 4px;
       }
     }
 
@@ -1286,15 +1167,10 @@
       z-index: 40;
       width: 100%;
       max-width: 1460px;
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      display: flex;
+      justify-content: flex-end;
       align-items: center;
-      gap: 12px;
-      margin-top: 10px;
-    }
-
-    .page-bottom-bar .mic-dock {
-      margin: 0 auto;
+      margin-top: 8px;
     }
 
     .live-status-btn {
@@ -2278,61 +2154,24 @@
           <ul class="todo-list" id="todoList"></ul>
 
           <div class="todo-hint">
-            Try: <strong>“Buy milk”</strong>, <strong>“Add dentist on Dec 25 at 4 pm”</strong>, <strong>“Weather”</strong>.
+            Say <strong>“Alexa, open Gemini”</strong> to add tasks or events in any language.
           </div>
         </section>
       </aside>
     </div>
   </main>
 
-  <!-- PAGE BOTTOM BAR: CENTER MIC DOCK + BOTTOM-RIGHT LIVE STATUS -->
+  <!-- PAGE BOTTOM BAR: RIGHT-ALIGNED LIVE STATUS -->
   <footer class="page-bottom-bar">
-    <div aria-hidden="true"></div>
-    <div class="mic-dock">
-    <div class="voice-bubble" id="voiceBubble" role="status" aria-live="polite">
-      <span class="voice-text" id="voiceText"></span>
-      <button class="px-btn" id="demoVoiceBtn" type="button" hidden>Demo</button>
-    </div>
-
-    <div class="mic-row" id="micRow">
-      <div class="eq-bars" aria-hidden="true">
-        <span class="eq-bar"></span>
-        <span class="eq-bar"></span>
-        <span class="eq-bar"></span>
-      </div>
-
-      <button class="mic-btn" id="micBtn" type="button" aria-label="Tap to speak a to-do task">
-        <!-- Chunky pixel-art microphone SVG -->
-        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <rect x="6" y="1" width="4" height="1" />
-          <rect x="5" y="2" width="6" height="6" />
-          <rect x="6" y="8" width="4" height="1" />
-          <rect x="3" y="6" width="1" height="3" />
-          <rect x="12" y="6" width="1" height="3" />
-          <rect x="4" y="9" width="2" height="1" />
-          <rect x="10" y="9" width="2" height="1" />
-          <rect x="5" y="10" width="6" height="1" />
-          <rect x="7" y="11" width="2" height="3" />
-          <rect x="4" y="14" width="8" height="1" />
-        </svg>
-      </button>
-
-      <div class="eq-bars" aria-hidden="true">
-        <span class="eq-bar"></span>
-        <span class="eq-bar"></span>
-        <span class="eq-bar"></span>
-      </div>
-    </div>
-
-    <div class="mic-caption" id="micCaption">Tap &amp; Speak</div>
-    </div>
-
     <!-- SINGLE UNIFIED LIVE STATUS (BOTTOM-RIGHT OF PAGE) -->
     <button class="live-status-btn" id="liveStatusBtn" type="button" data-state="warn" title="View Alexa &amp; Weather connection status">
       <span class="hub-dot" aria-hidden="true"></span>
       <span id="liveStatusLabel">LIVE</span>
     </button>
   </footer>
+
+  <!-- ALEXA SYNC TOAST -->
+  <div class="hub-toast" id="hubToast" role="status" aria-live="polite"></div>
 
   <!-- RETRO PIXEL WEATHER & CITY PICKER MODAL -->
   <div class="modal-backdrop" id="cityModal" role="dialog" aria-modal="true" aria-label="Weather location settings">
@@ -2772,19 +2611,6 @@
       let calMonth = now0.getMonth();
       let selectedDateKey = dateKey(now0);
       let lastSeenTodayKey = dateKey(now0);
-
-      // Voice state
-      let recognition = null;
-      let isListening = false;
-      let bubbleTimer = null;
-      const DEMO_PHRASES = [
-        "Add family dinner on December 25 at 7 pm",
-        "Add plumber visit tomorrow at 10 am",
-        "Buy milk and eggs",
-        "What's the weather",
-        "Add dentist appointment today at 5 pm"
-      ];
-      let demoIdx = 0;
 
       // Interpolated live palette for silky cross-fades
       const COLOR_KEYS = [
@@ -3970,6 +3796,9 @@
         events = events.filter((ev) => ev.id !== id);
         saveJSON(STORAGE_EVENTS, events);
         renderCalendar();
+        if (typeof pushHubBoardMutation === "function") {
+          pushHubBoardMutation("/hub/board/delete-event", { id });
+        }
       }
 
       const calendarModal = document.getElementById("calendarModal");
@@ -4150,7 +3979,7 @@
         clearBtn.hidden = done === 0;
 
         if (todos.length === 0) {
-          list.innerHTML = `<li class="todo-empty">ALL CLEAR.<br/>TAP THE MIC BELOW<br/>TO SPEAK A TASK.</li>`;
+          list.innerHTML = `<li class="todo-empty">ALL CLEAR.<br/>SAY “ALEXA, OPEN GEMINI”<br/>TO ADD A TASK.</li>`;
           renderCalendar();
           return;
         }
@@ -4195,334 +4024,17 @@
         todos = todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
         saveJSON(STORAGE_TODOS, todos);
         renderTodos();
+        if (typeof pushHubBoardMutation === "function") {
+          pushHubBoardMutation("/hub/board/toggle-todo", { id });
+        }
       }
 
       function deleteTodo(id) {
         todos = todos.filter((t) => t.id !== id);
         saveJSON(STORAGE_TODOS, todos);
         renderTodos();
-      }
-
-      /* Natural-language voice date & time parser for calendar events */
-      const MONTH_MAP = {
-        jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2,
-        apr: 3, april: 3, may: 4, jun: 5, june: 5, jul: 6, july: 6,
-        aug: 7, august: 7, sep: 8, sept: 8, september: 8,
-        oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11
-      };
-      const WDAY_MAP = {
-        sun: 0, sunday: 0, mon: 1, monday: 1, tue: 2, tues: 2, tuesday: 2,
-        wed: 3, wednesday: 3, thu: 4, thur: 4, thurs: 4, thursday: 4,
-        fri: 5, friday: 5, sat: 6, saturday: 6
-      };
-
-      function parseEventCommand(rawInput) {
-        const now = new Date();
-        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        let text = rawInput.trim();
-        let targetDate = null;
-        let matchedTime = "";
-
-        const strip = (matchStr) => {
-          text = text.replace(matchStr, " ").replace(/\s{2,}/g, " ").trim();
-        };
-
-        // 1. Optional spoken time: "at 7 pm", "at 10:30 am", "at 6pm"
-        const timeRe = /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b/i;
-        const tm = text.match(timeRe);
-        if (tm) {
-          let hr = Number(tm[1]);
-          const min = tm[2] || "00";
-          const ap = tm[3].replace(/\./g, "").toUpperCase();
-          if (hr >= 1 && hr <= 12) {
-            matchedTime = `${hr}:${min} ${ap}`;
-            strip(tm[0]);
-          }
-        }
-
-        const monthNames = Object.keys(MONTH_MAP).join("|");
-        const wdayNames = Object.keys(WDAY_MAP).join("|");
-
-        // 2a. Explicit ISO YYYY-MM-DD
-        let m = text.match(/\b(?:on\s+)?(\d{4})-(\d{1,2})-(\d{1,2})\b/i);
-        if (m) {
-          const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-          if (!Number.isNaN(dt.getTime())) { targetDate = dt; strip(m[0]); }
-        }
-
-        // 2b. "on December 25[, 2026]" / "on Dec 25th"
-        if (!targetDate) {
-          m = text.match(new RegExp(`\\b(?:on\\s+)?(${monthNames})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(\\d{4}))?\\b`, "i"));
-          if (m) {
-            const mo = MONTH_MAP[m[1].toLowerCase()];
-            const day = Number(m[2]);
-            let yr = m[3] ? Number(m[3]) : now.getFullYear();
-            let dt = new Date(yr, mo, day);
-            if (!m[3] && dt < todayStart) dt = new Date(yr + 1, mo, day);
-            if (dt.getMonth() === mo && dt.getDate() === day) { targetDate = dt; strip(m[0]); }
-          }
-        }
-
-        // 2c. "on 25th December [2026]" / "on 5 Jan"
-        if (!targetDate) {
-          m = text.match(new RegExp(`\\b(?:on\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${monthNames})(?:,?\\s*(\\d{4}))?\\b`, "i"));
-          if (m) {
-            const day = Number(m[1]);
-            const mo = MONTH_MAP[m[2].toLowerCase()];
-            let yr = m[3] ? Number(m[3]) : now.getFullYear();
-            let dt = new Date(yr, mo, day);
-            if (!m[3] && dt < todayStart) dt = new Date(yr + 1, mo, day);
-            if (dt.getMonth() === mo && dt.getDate() === day) { targetDate = dt; strip(m[0]); }
-          }
-        }
-
-        // 2d. Numeric date "on 28/12" or "28/12/2026" (day-first by default, flips if second > 12)
-        if (!targetDate) {
-          m = text.match(/\b(?:on\s+)?(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/i);
-          if (m) {
-            let a = Number(m[1]), b = Number(m[2]);
-            let yr = m[3] ? Number(m[3]) : now.getFullYear();
-            if (yr < 100) yr += 2000;
-            const day = b > 12 && a <= 12 ? b : a;
-            const mo = (b > 12 && a <= 12 ? a : b) - 1;
-            if (mo >= 0 && mo <= 11 && day >= 1 && day <= 31) {
-              let dt = new Date(yr, mo, day);
-              if (!m[3] && dt < todayStart) dt = new Date(yr + 1, mo, day);
-              if (dt.getMonth() === mo && dt.getDate() === day) { targetDate = dt; strip(m[0]); }
-            }
-          }
-        }
-
-        // 2e. Relative "today" / "tomorrow"
-        if (!targetDate) {
-          m = text.match(/\b(?:on\s+)?(today|tomorrow)\b/i);
-          if (m) {
-            const dt = new Date(todayStart);
-            if (m[1].toLowerCase() === "tomorrow") dt.setDate(dt.getDate() + 1);
-            targetDate = dt;
-            strip(m[0]);
-          }
-        }
-
-        // 2f. Weekday "on Friday" / "next Monday"
-        if (!targetDate) {
-          m = text.match(new RegExp(`\\b(?:on\\s+|this\\s+|next\\s+)?(${wdayNames})\\b`, "i"));
-          if (m) {
-            const want = WDAY_MAP[m[1].toLowerCase()];
-            let diff = (want - todayStart.getDay() + 7) % 7;
-            if (diff === 0 && /\bnext\b/i.test(m[0])) diff = 7;
-            const dt = new Date(todayStart);
-            dt.setDate(dt.getDate() + diff);
-            targetDate = dt;
-            strip(m[0]);
-          }
-        }
-
-        // 2g. Ordinal day only "on the 28th" / "on 30th"
-        if (!targetDate) {
-          m = text.match(/\bon\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b/i);
-          if (m) {
-            const day = Number(m[1]);
-            if (day >= 1 && day <= 31) {
-              let dt = new Date(now.getFullYear(), now.getMonth(), day);
-              if (dt < todayStart) dt = new Date(now.getFullYear(), now.getMonth() + 1, day);
-              targetDate = dt;
-              strip(m[0]);
-            }
-          }
-        }
-
-        if (!targetDate) return null;
-
-        // Clean leftover leading/trailing event boilerplate to isolate the event title
-        const title = text
-          .replace(/^(hey|ok|okay|please)\s+/i, "")
-          .replace(/^(add|create|schedule|set|mark|book|put)\s+(an?\s+)?(event|reminder|date)\s+/i, "")
-          .replace(/^(add|create|schedule|set|mark|book|put)\s+(an?\s+)?/i, "")
-          .replace(/^(remind me|reminder)\s+(to\s+|about\s+|for\s+)?/i, "")
-          .replace(/^(event|calendar)\s*[:\-]?\s*/i, "")
-          .replace(/\b(to|on|for)\s+(my\s+)?calendar\b/i, "")
-          .replace(/^[:,\-–\s]+|[:,\-–\s]+$/g, "")
-          .replace(/^(to|for|about)\s+/i, "")
-          .replace(/[.!?]+$/, "")
-          .trim();
-
-        return {
-          date: dateKey(targetDate),
-          dateObj: targetDate,
-          time: matchedTime,
-          title: title ? title.charAt(0).toUpperCase() + title.slice(1) : "Scheduled event"
-        };
-      }
-
-      function handleVoiceCommand(rawText, sourceLabel = "VOICE") {
-        const cleaned = rawText
-          .trim()
-          .replace(/^(hey|ok|okay|please)\s+/i, "")
-          .replace(/[.!?]+$/, "")
-          .trim();
-
-        if (!cleaned) return;
-
-        if (/^(what('?s| is) the )?(weather|temperature|forecast)(\s+today|\s+outside)?$/i.test(cleaned)) {
-          if (weatherData?.current) {
-            const c = weatherData.current;
-            const hr = new Date().getHours();
-            const rp = weatherData.hourly?.precipitation_probability?.[hr] ?? 0;
-            showBubble(`${(weatherLoc?.name || "LOCAL").toUpperCase()}: ${fmtTemp(c.temperature_2m, true)} · ${describeWMO(c.weather_code).toUpperCase()} · RAIN ${rp}%`, 4200);
-          } else {
-            showBubble("FETCHING WEATHER…", 2600);
-            initWeatherLocation(true);
-          }
-          return;
-        }
-        if (/^(refresh|update)\s+weather$/i.test(cleaned)) {
-          fetchWeather(true);
-          showBubble("REFRESHING WEATHER…", 2200);
-          return;
-        }
-        if (/^(clear|remove|delete)\s+(done|completed|finished)(\s+tasks?)?$/i.test(cleaned)) {
-          const before = todos.length;
-          todos = todos.filter((t) => !t.done);
-          saveJSON(STORAGE_TODOS, todos);
-          renderTodos();
-          showBubble(`CLEARED ${before - todos.length} DONE`, 2600);
-          return;
-        }
-
-        // Check if the spoken command specifies a date -> schedule a Calendar Event!
-        const parsedEv = parseEventCommand(cleaned);
-        if (parsedEv) {
-          events.push({
-            id: `ev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            date: parsedEv.date,
-            title: parsedEv.title,
-            time: parsedEv.time,
-            via: sourceLabel
-          });
-          saveJSON(STORAGE_EVENTS, events);
-
-          // Jump the calendar straight to that marked date so the user sees it light up!
-          calYear = parsedEv.dateObj.getFullYear();
-          calMonth = parsedEv.dateObj.getMonth();
-          selectedDateKey = parsedEv.date;
-          renderCalendar();
-
-          const shortDate = parsedEv.dateObj
-            .toLocaleDateString(undefined, { month: "short", day: "numeric" })
-            .toUpperCase();
-          const tSuffix = parsedEv.time ? ` · ${parsedEv.time}` : "";
-          showBubble(`EVENT ${shortDate}: “${parsedEv.title}”${tSuffix}`, 4000);
-          return;
-        }
-
-        const taskText = cleaned
-          .replace(/^(add|remind me to|put on (my )?(to[- ]?do|list)|new task|to[- ]?do)\s+/i, "")
-          .trim();
-        const timeLabel = new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toUpperCase();
-        const text = taskText ? taskText.charAt(0).toUpperCase() + taskText.slice(1) : cleaned;
-        todos.unshift({
-          id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          text,
-          done: false,
-          via: `${sourceLabel} · ${timeLabel}`
-        });
-        saveJSON(STORAGE_TODOS, todos);
-        renderTodos();
-        showBubble(`ADDED: “${text}”`, 3000);
-      }
-
-      /* ============================================================
-         6. VOICE MICROPHONE (Web Speech API + Demo Simulation)
-         ============================================================ */
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-      function showBubble(msg, autoHideMs = 0, showDemo = false) {
-        const b = document.getElementById("voiceBubble");
-        const t = document.getElementById("voiceText");
-        const d = document.getElementById("demoVoiceBtn");
-        if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = null; }
-        t.textContent = msg;
-        d.hidden = !showDemo;
-        b.classList.add("visible");
-        if (autoHideMs > 0) {
-          bubbleTimer = setTimeout(() => b.classList.remove("visible"), autoHideMs);
-        }
-      }
-
-      function setListening(active) {
-        isListening = active;
-        document.getElementById("micRow").classList.toggle("listening", active);
-        document.getElementById("micCaption").textContent = active ? "Listening…" : "Tap & Speak";
-      }
-
-      function runVoiceDemo() {
-        const phrase = DEMO_PHRASES[demoIdx % DEMO_PHRASES.length];
-        demoIdx += 1;
-        setListening(true);
-        const words = phrase.split(" ");
-        let i = 0;
-        const iv = setInterval(() => {
-          i += 1;
-          showBubble(`“${words.slice(0, i).join(" ")}”`);
-          if (i >= words.length) {
-            clearInterval(iv);
-            setTimeout(() => {
-              setListening(false);
-              handleVoiceCommand(phrase, "DEMO");
-            }, 340);
-          }
-        }, 230);
-      }
-
-      function startListening() {
-        if (!SpeechRec) {
-          showBubble("Live mic works in Chrome/Edge", 0, true);
-          return;
-        }
-        if (isListening && recognition) {
-          recognition.stop();
-          return;
-        }
-        try {
-          recognition = new SpeechRec();
-          recognition.lang = navigator.language || "en-US";
-          recognition.interimResults = true;
-          recognition.continuous = false;
-          let finalTxt = "";
-
-          recognition.onstart = () => {
-            setListening(true);
-            showBubble("LISTENING…");
-          };
-          recognition.onresult = (ev) => {
-            let interim = "";
-            for (let i = ev.resultIndex; i < ev.results.length; i++) {
-              const part = ev.results[i][0].transcript;
-              if (ev.results[i].isFinal) finalTxt += part;
-              else interim += part;
-            }
-            const shown = (finalTxt || interim).trim();
-            if (shown) showBubble(`“${shown}”`);
-          };
-          recognition.onerror = (ev) => {
-            setListening(false);
-            if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
-              showBubble("Mic blocked in preview", 0, true);
-            } else if (ev.error === "no-speech") {
-              showBubble("No speech heard", 2200);
-            } else {
-              showBubble("Voice unavailable here", 0, true);
-            }
-          };
-          recognition.onend = () => {
-            setListening(false);
-            if (finalTxt.trim()) handleVoiceCommand(finalTxt.trim(), "VOICE");
-          };
-          recognition.start();
-        } catch {
-          setListening(false);
-          showBubble("Live mic works in Chrome/Edge", 0, true);
+        if (typeof pushHubBoardMutation === "function") {
+          pushHubBoardMutation("/hub/board/delete-todo", { id });
         }
       }
 
@@ -4551,6 +4063,9 @@
         todos = todos.filter((t) => !t.done);
         saveJSON(STORAGE_TODOS, todos);
         renderTodos();
+        if (typeof pushHubBoardMutation === "function") {
+          pushHubBoardMutation("/hub/board/clear-done", {});
+        }
       });
 
       /* ============================================================
@@ -5345,10 +4860,83 @@
         }
       }
 
+      const hubToastEl = document.getElementById("hubToast");
+      let hubToastTimer = null;
+      let hubBoardVersion = 0;
+
+      function showHubToast(message, durationMs = 3800) {
+        if (!hubToastEl || !message) return;
+        hubToastEl.textContent = message;
+        hubToastEl.classList.add("visible");
+        if (hubToastTimer) clearTimeout(hubToastTimer);
+        hubToastTimer = setTimeout(() => {
+          hubToastEl.classList.remove("visible");
+        }, durationMs);
+      }
+
+      function applyRemoteBoard(payload, opts = {}) {
+        const version = Number(payload?.boardVersion) || 0;
+        if (!opts.force && version > 0 && version < hubBoardVersion) return;
+        if (version > 0) hubBoardVersion = version;
+
+        if (Array.isArray(payload?.todos)) {
+          todos = payload.todos;
+          saveJSON(STORAGE_TODOS, todos);
+        }
+        if (Array.isArray(payload?.events)) {
+          events = payload.events;
+          saveJSON(STORAGE_EVENTS, events);
+        }
+        renderTodos();
+
+        if (!opts.silent && payload?.toast) {
+          showHubToast(`ALEXA · ${payload.toast}`);
+          playHubChime();
+        }
+      }
+
+      function syncBoardFromServerPayload(payload, silent = true) {
+        if (!hubCfg.url) return;
+        if (payload?.boardInitialized === false) {
+          fetchHubApi("/hub/board/seed", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ todos, events }),
+          })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+              if (data?.ok) {
+                applyRemoteBoard(data, { silent: true, force: true });
+              }
+            })
+            .catch(() => {});
+          return;
+        }
+        if (Array.isArray(payload?.todos) || Array.isArray(payload?.events)) {
+          applyRemoteBoard(payload, { silent });
+        }
+      }
+
+      function pushHubBoardMutation(path, body) {
+        if (!hubCfg.url) return;
+        fetchHubApi(path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body || {}),
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (data?.ok && Number(data.boardVersion) >= hubBoardVersion) {
+              hubBoardVersion = Number(data.boardVersion);
+            }
+          })
+          .catch(() => {});
+      }
+
       async function pollHubOnce(isInitial = false) {
         if (!hubCfg.url) return;
         try {
-          const res = await fetchHubApi("/hub/latest");
+          const res = await fetchHubApi("/hub/state");
           if (res.status === 401) {
             setHubConnStatus("error", "HUB AUTH", "Unauthorized — check your optional HUB_TOKEN in settings.");
             return;
@@ -5361,6 +4949,7 @@
           if (hubConnState !== "live") {
             setHubConnStatus("poll", "HUB SYNC", "Polling fallback active (checking every 4s). Live WebSocket will auto-retry.");
           }
+          syncBoardFromServerPayload(data, isInitial);
           if (data.dismissedId && hubActiveCard && hubActiveCard.id === data.dismissedId) {
             closeHubPopup(false);
           } else if (data.card) {
@@ -5404,7 +4993,7 @@
             if (hubWs !== ws) return;
             hubWsRetryDelay = 2000;
             if (hubPollTimer) { clearInterval(hubPollTimer); hubPollTimer = null; hubPollActive = false; }
-            setHubConnStatus("live", "HUB LIVE", `Live WebSocket connected to ${base}. Ready for Alexa “show me on hub”.`);
+            setHubConnStatus("live", "HUB LIVE", `Live WebSocket connected to ${base}. Ready for Alexa commands.`);
             hubWsPingTimer = setInterval(() => {
               if (ws.readyState === WebSocket.OPEN) {
                 try { ws.send("ping"); } catch {}
@@ -5417,6 +5006,7 @@
             let msg;
             try { msg = JSON.parse(ev.data); } catch { return; }
             if (msg.type === "hello") {
+              syncBoardFromServerPayload(msg, true);
               if (msg.dismissedId) {
                 hubDismissedId = msg.dismissedId;
                 saveJSON(STORAGE_HUB_DISMISSED, hubDismissedId);
@@ -5424,6 +5014,8 @@
               if (msg.latestCard) {
                 handleIncomingHubCard(msg.latestCard, true);
               }
+            } else if (msg.type === "board") {
+              applyRemoteBoard(msg, { silent: false });
             } else if (msg.type === "card" && msg.card) {
               handleIncomingHubCard(msg.card, false);
             } else if (msg.type === "dismiss") {
@@ -5507,8 +5099,6 @@
         setCityModal(true);
       });
 
-      document.getElementById("micBtn").addEventListener("click", startListening);
-      document.getElementById("demoVoiceBtn").addEventListener("click", runVoiceDemo);
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           if (hubLightbox.classList.contains("open")) {
@@ -5527,14 +5117,7 @@
             setCalendarModal(false);
             return;
           }
-          document.getElementById("voiceBubble").classList.remove("visible");
           setCityModal(false);
-        }
-      });
-      document.addEventListener("click", (e) => {
-        const dock = document.querySelector(".mic-dock");
-        if (dock && !dock.contains(e.target) && !isListening) {
-          document.getElementById("voiceBubble").classList.remove("visible");
         }
       });
 
