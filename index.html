@@ -37,57 +37,48 @@
     }
 
     html, body {
-      min-height: 100%;
+      height: 100%;
       width: 100%;
     }
 
     body {
       font-family: var(--pixel-font);
-      background-color: var(--outer-bg);
+      background-color: var(--frame-bg);
       color: var(--panel-text);
-      min-height: 100vh;
-      overflow-x: hidden;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
       position: relative;
       transition: background-color 850ms var(--step-ease);
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      padding: 10px 14px 14px;
+      padding: 0;
     }
 
-    /* Authentic Bayer-dithered outer wallpaper border */
-    .dither-bg {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-    }
-
-    /* Main rounded pixel frame */
+    /* Fullscreen dark pixel frame (edge-to-edge, no outer wallpaper) */
     .frame-shell {
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 1460px;
+      height: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
       background: var(--frame-bg);
-      border-radius: 24px;
-      padding: 12px;
-      box-shadow:
-        0 0 0 4px rgba(10, 14, 22, 0.22),
-        0 26px 60px -18px rgba(0, 0, 0, 0.55);
+      border-radius: 0;
+      padding: 12px 12px 8px;
+      box-shadow: none;
       transition: background-color 850ms var(--step-ease);
     }
 
     .board-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.56fr) minmax(270px, 0.9fr);
+      grid-template-columns: minmax(0, 1.66fr) minmax(280px, 0.88fr);
       gap: 12px;
       align-items: stretch;
+      flex: 1;
+      min-height: 0;
     }
 
     /* ============================================================
@@ -100,6 +91,7 @@
       position: relative;
       display: flex;
       flex-direction: column;
+      min-height: 0;
       border: 3px solid var(--panel-line);
       transition: border-color 750ms var(--step-ease), background-color 850ms var(--step-ease);
     }
@@ -107,7 +99,8 @@
     .scene-viewport {
       position: relative;
       width: 100%;
-      aspect-ratio: 320 / 188;
+      flex: 1;
+      min-height: 0;
       overflow: hidden;
       cursor: pointer;
       user-select: none;
@@ -118,6 +111,8 @@
       width: 100%;
       height: 100%;
       display: block;
+      object-fit: cover;
+      object-position: right center;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
     }
@@ -219,7 +214,7 @@
       justify-content: flex-end;
       gap: 4px;
       position: relative;
-      flex: 1;
+      flex: 0 0 auto;
       transition: background-color 850ms var(--step-ease);
     }
 
@@ -275,7 +270,7 @@
       grid-template-columns: repeat(24, minmax(0, 1fr));
       gap: 5px;
       align-items: end;
-      height: 60px;
+      height: clamp(60px, 8.5vh, 100px);
     }
 
     .t-bar {
@@ -381,8 +376,9 @@
     .side-col {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       min-width: 0;
+      min-height: 0;
     }
 
     .px-panel {
@@ -669,7 +665,7 @@
     /* To-Do List */
     .todo-panel {
       flex: 1;
-      min-height: 210px;
+      min-height: 0;
     }
 
     .todo-list {
@@ -678,7 +674,7 @@
       flex-direction: column;
       gap: 7px;
       flex: 1;
-      max-height: 300px;
+      min-height: 0;
       overflow-y: auto;
       padding-right: 4px;
       scrollbar-width: thin;
@@ -864,16 +860,29 @@
     }
 
     @media (max-width: 819px) {
+      html, body {
+        height: auto;
+        min-height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
       body {
-        padding: 10px 10px 14px;
+        padding: 0;
       }
       .frame-shell {
-        padding: 10px;
-        border-radius: 18px;
+        height: auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 10px 10px 12px;
+        border-radius: 0;
       }
       .board-grid {
         grid-template-columns: 1fr;
         gap: 10px;
+      }
+      .scene-viewport {
+        flex: none;
+        aspect-ratio: 320 / 188;
       }
       /* Keep Calendar & To-Do SIDE BY SIDE instead of vertical stack! */
       .side-col {
@@ -1166,11 +1175,11 @@
       position: relative;
       z-index: 40;
       width: 100%;
-      max-width: 1460px;
       display: flex;
       justify-content: flex-end;
       align-items: center;
-      margin-top: 8px;
+      margin-top: 6px;
+      flex-shrink: 0;
     }
 
     .live-status-btn {
@@ -2072,9 +2081,6 @@
   </style>
 </head>
 <body>
-  <!-- Bayer-dithered outer background canvas -->
-  <canvas class="dither-bg" id="ditherBg" aria-hidden="true"></canvas>
-
   <main class="frame-shell">
     <div class="board-grid">
       <!-- LEFT: LIVING BAYER-DITHERED PIXEL SCENE + CLOCK + 24H SCRUBBER -->
@@ -2159,16 +2165,16 @@
         </section>
       </aside>
     </div>
-  </main>
 
-  <!-- PAGE BOTTOM BAR: RIGHT-ALIGNED LIVE STATUS -->
-  <footer class="page-bottom-bar">
-    <!-- SINGLE UNIFIED LIVE STATUS (BOTTOM-RIGHT OF PAGE) -->
-    <button class="live-status-btn" id="liveStatusBtn" type="button" data-state="warn" title="View Alexa &amp; Weather connection status">
-      <span class="hub-dot" aria-hidden="true"></span>
-      <span id="liveStatusLabel">LIVE</span>
-    </button>
-  </footer>
+    <!-- PAGE BOTTOM BAR: RIGHT-ALIGNED LIVE STATUS -->
+    <footer class="page-bottom-bar">
+      <!-- SINGLE UNIFIED LIVE STATUS (BOTTOM-RIGHT OF PAGE) -->
+      <button class="live-status-btn" id="liveStatusBtn" type="button" data-state="warn" title="View Alexa &amp; Weather connection status">
+        <span class="hub-dot" aria-hidden="true"></span>
+        <span id="liveStatusLabel">LIVE</span>
+      </button>
+    </footer>
+  </main>
 
   <!-- ALEXA SYNC TOAST -->
   <div class="hub-toast" id="hubToast" role="status" aria-live="polite"></div>
@@ -2814,38 +2820,6 @@
         r.setProperty("--event-color", evCol);
         r.setProperty("--event-bg", evBg);
         r.setProperty("--event-ink", "#12151c");
-        drawDitherBackdrop(p.outerBg, p.outerDot);
-      }
-
-      /* Draw crisp Bayer-dithered textured frame border around dashboard */
-      function drawDitherBackdrop(bgHex, dotHex) {
-        const c = document.getElementById("ditherBg");
-        const bw = 180, bh = 120;
-        if (c.width !== bw || c.height !== bh) {
-          c.width = bw;
-          c.height = bh;
-        }
-        const ctx = c.getContext("2d");
-        const bg = hexToRgb(bgHex);
-        const dot = hexToRgb(dotHex);
-        const img = ctx.createImageData(bw, bh);
-        const d = img.data;
-        for (let y = 0; y < bh; y++) {
-          for (let x = 0; x < bw; x++) {
-            const dx = Math.min(x, bw - 1 - x) / (bw * 0.42);
-            const dy = Math.min(y, bh - 1 - y) / (bh * 0.42);
-            const edge = Math.max(0, 1 - Math.min(dx, dy));
-            const threshold = BAYER4[(y & 3) * 4 + (x & 3)] / 16;
-            const useDot = edge * 0.65 > threshold;
-            const col = useDot ? dot : bg;
-            const idx = (y * bw + x) * 4;
-            d[idx] = col[0];
-            d[idx + 1] = col[1];
-            d[idx + 2] = col[2];
-            d[idx + 3] = 255;
-          }
-        }
-        ctx.putImageData(img, 0, 0);
       }
 
       function hexToRgb(hex) {
