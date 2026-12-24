@@ -213,11 +213,11 @@
     /* Quick scene controls overlaid subtly bottom-right inside scene border */
     .scene-bar {
       background: var(--frame-bg);
-      padding: 8px 16px 10px;
+      padding: 6px 16px 10px;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      gap: 6px;
+      gap: 4px;
       position: relative;
       flex: 1;
       transition: background-color 850ms var(--step-ease);
@@ -225,7 +225,7 @@
 
     .timeline-wrap {
       position: relative;
-      padding-top: 26px;
+      padding-top: 24px;
       touch-action: none;
       cursor: ew-resize;
       user-select: none;
@@ -1224,27 +1224,16 @@
     /* ============================================================
        SCENE LOCATION HEADER, TRACKER WEATHER BAR & UNIFIED LIVE STATUS
        ============================================================ */
-    .scene-location-row {
+    .scene-sun-row {
       display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-      padding-bottom: 2px;
-    }
-
-    .scene-location-row .hud-place-btn {
-      font-size: clamp(0.95rem, 1.8vw, 1.24rem);
-      text-shadow: none;
+      align-items: center;
+      justify-content: flex-start;
       gap: 8px;
-    }
-
-    .scene-location-row .hud-temp-btn {
-      background: var(--panel-card);
-      border: 2px solid var(--panel-line);
-      border-bottom: 2px solid var(--accent);
-      padding: 2px 8px;
-      font-size: clamp(0.84rem, 1.3vw, 1rem);
-      line-height: 1.2;
+      font-size: clamp(0.64rem, 0.95vw, 0.72rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--panel-muted);
+      line-height: 1.1;
     }
 
     .tracker-footer {
@@ -1253,7 +1242,7 @@
       justify-content: flex-start;
       gap: 10px;
       flex-wrap: wrap;
-      padding-top: 9px;
+      padding-top: 8px;
       border-top: 2px dashed var(--panel-line);
     }
 
@@ -1267,6 +1256,15 @@
       font-weight: 700;
       color: var(--panel-text);
       letter-spacing: 0.02em;
+    }
+
+    .tracker-weather .hud-temp-btn {
+      background: var(--panel-card);
+      border: 2px solid var(--panel-line);
+      border-bottom: 2px solid var(--accent);
+      padding: 2px 8px;
+      font-size: clamp(0.8rem, 1.2vw, 0.92rem);
+      line-height: 1.2;
     }
 
     .tracker-meta-item {
@@ -2007,16 +2005,18 @@
       <section class="scene-panel" aria-label="Living pixel landscape and clock">
         <div class="scene-viewport" id="sceneViewport" title="Tap the lake to ripple, or tap the cabin for chimney smoke">
           <canvas id="sceneCanvas" width="320" height="188"></canvas>
+          <div class="scene-hud-left">
+            <button class="hud-place-btn" id="hudPlaceBtn" type="button" title="Click to change city or use GPS">
+              <span id="hudPlace">Set City</span>
+            </button>
+          </div>
           <div class="scene-tip" id="sceneTip">Tap water to ripple · Drag bar below to scrub hours</div>
           <button class="today-event-banner" id="todayEventBanner" type="button" hidden title="Jump to today's events"></button>
         </div>
 
         <div class="scene-bar">
-          <div class="scene-location-row">
-            <button class="hud-place-btn" id="hudPlaceBtn" type="button" title="Click to change city or use GPS">
-              <span id="hudPlace">Set City</span>
-            </button>
-            <button class="hud-temp-btn" id="hudTempBtn" type="button" title="Toggle °C / °F">--°</button>
+          <div class="scene-sun-row">
+            <span class="tracker-meta-item muted" id="hudSun">↑ -- · ↓ --</span>
           </div>
 
           <div class="timeline-wrap" id="timelineWrap" aria-label="24-hour day scrubber">
@@ -2035,9 +2035,9 @@
 
           <div class="tracker-footer">
             <div class="tracker-weather">
+              <button class="hud-temp-btn" id="hudTempBtn" type="button" title="Toggle °C / °F">--°</button>
               <span class="tracker-meta-item" id="hudCondition">Loading weather…</span>
               <span class="tracker-meta-item muted" id="hudHL">H --° · L --°</span>
-              <span class="tracker-meta-item muted" id="hudSun">↑ -- · ↓ --</span>
             </div>
           </div>
         </div>
