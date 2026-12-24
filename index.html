@@ -4328,7 +4328,7 @@
       const hubHistoryList = document.getElementById("hubHistoryList");
 
       let hubCfg = Object.assign(
-        { url: "", token: "", autoDismissSec: 90, chime: true },
+        { url: "https://alexa-gemini.dukeindustries7.workers.dev", token: "", autoDismissSec: 90, chime: true },
         loadJSON(STORAGE_HUB_CFG, {}) || {}
       );
       let hubHistory = loadJSON(STORAGE_HUB_HISTORY, []);
