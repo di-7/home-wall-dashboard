@@ -1226,7 +1226,6 @@
       top: 14px;
       right: 16px;
       z-index: 6;
-      appearance: none;
       font-family: var(--pixel-font);
       font-size: 0.68rem;
       font-weight: 700;
@@ -1239,18 +1238,10 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      cursor: pointer;
+      cursor: default;
+      user-select: none;
       box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
-      transition: border-color 160ms, background-color 160ms, transform 80ms;
-    }
-
-    .hub-status-btn:hover {
-      border-color: var(--accent);
-      background: rgba(10, 14, 22, 0.84);
-    }
-
-    .hub-status-btn:active {
-      transform: translateY(1px);
+      transition: border-color 160ms, background-color 160ms;
     }
 
     .hub-dot {
@@ -1826,82 +1817,6 @@
       z-index: 2;
     }
 
-    /* Hub Settings & History Modal */
-    .hub-modal-wide {
-      max-width: 520px;
-    }
-
-    .hub-field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .hub-field label {
-      font-size: 0.66rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--panel-muted);
-    }
-
-    .hub-row-split {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
-      align-items: end;
-    }
-
-    .hub-select {
-      font-family: var(--pixel-font);
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 8px 10px;
-      background: var(--panel-card);
-      color: var(--panel-text);
-      border: 2px solid var(--panel-line);
-      outline: none;
-    }
-
-    .hub-check-row {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.76rem;
-      color: var(--panel-text);
-      cursor: pointer;
-      padding-bottom: 8px;
-    }
-
-    .hub-check-row input[type="checkbox"] {
-      accent-color: var(--accent);
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-    }
-
-    .hub-history-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 155px;
-      overflow-y: auto;
-    }
-
-    .hub-status-note {
-      font-size: 0.72rem;
-      color: var(--panel-muted);
-      line-height: 1.4;
-      padding: 7px 10px;
-      background: var(--panel-card);
-      border: 2px solid var(--panel-line);
-    }
-
-    .hub-status-note.ok { border-color: var(--ok); color: var(--ok); }
-    .hub-status-note.warn { border-color: #f4b952; color: #f4b952; }
-    .hub-status-note.err { border-color: var(--danger); color: var(--danger); }
-
     @media (max-width: 860px) {
       .hub-grid.has-media {
         grid-template-columns: 1fr;
@@ -1946,10 +1861,10 @@
           </div>
 
           <div class="scene-tip" id="sceneTip">Tap water to ripple · Drag bar below to scrub hours</div>
-          <button class="hub-status-btn" id="hubStatusBtn" type="button" data-state="off" title="Alexa · Gemini Hub sync settings &amp; history">
+          <div class="hub-status-btn" id="hubStatusBtn" role="status" aria-live="polite" data-state="off" title="Alexa · Gemini Hub status">
             <span class="hub-dot" aria-hidden="true"></span>
             <span id="hubStatusLabel">HUB</span>
-          </button>
+          </div>
           <button class="today-event-banner" id="todayEventBanner" type="button" hidden title="Jump to today's events"></button>
         </div>
 
@@ -2115,61 +2030,6 @@
     <button class="px-btn hub-lightbox-close" id="hubLightboxClose" type="button" aria-label="Close expanded image">×</button>
     <img id="hubLightboxImg" src="" alt="" />
     <div class="hub-lightbox-cap" id="hubLightboxCap"></div>
-  </div>
-
-  <!-- HUB SETTINGS & HISTORY MODAL -->
-  <div class="modal-backdrop" id="hubModal" role="dialog" aria-modal="true" aria-label="Alexa Hub sync settings">
-    <div class="px-modal hub-modal-wide">
-      <div class="panel-head">
-        <div class="panel-title">Alexa · Gemini Hub Sync</div>
-        <button class="px-btn" id="closeHubModalBtn" type="button" aria-label="Close">×</button>
-      </div>
-
-      <div class="hub-status-note" id="hubConnNote">Not connected. Paste your Cloudflare Worker URL to receive “show me on hub” popups.</div>
-
-      <div class="hub-field">
-        <label for="hubUrlInput">Cloudflare Worker URL</label>
-        <input class="px-input" id="hubUrlInput" type="url" placeholder="https://alexa-gemini.your-subdomain.workers.dev" autocomplete="off" />
-      </div>
-
-      <div class="hub-field">
-        <label for="hubTokenInput">Hub Secret Token (optional)</label>
-        <input class="px-input" id="hubTokenInput" type="password" placeholder="Only if HUB_TOKEN is set on Worker" autocomplete="off" />
-      </div>
-
-      <div class="hub-row-split">
-        <div class="hub-field">
-          <label for="hubDismissSelect">Auto-Dismiss Timer</label>
-          <select class="hub-select" id="hubDismissSelect">
-            <option value="45">45 seconds</option>
-            <option value="90" selected>90 seconds</option>
-            <option value="180">3 minutes</option>
-            <option value="300">5 minutes</option>
-            <option value="0">Stay open until closed</option>
-          </select>
-        </div>
-        <label class="hub-check-row">
-          <input type="checkbox" id="hubChimeCheck" checked />
-          <span>Chime on popup</span>
-        </label>
-      </div>
-
-      <div class="pill-group">
-        <button class="px-btn active" id="hubSaveBtn" type="button">Save &amp; Connect</button>
-        <button class="px-btn" id="hubTestBtn" type="button">Test Popup</button>
-        <button class="px-btn" id="hubReopenBtn" type="button">Last Card</button>
-        <button class="px-btn" id="hubClearBtn" type="button">Disconnect</button>
-      </div>
-
-      <div class="hub-field">
-        <label>Recent Hub Cards</label>
-        <ul class="hub-history-list" id="hubHistoryList"></ul>
-      </div>
-
-      <div class="todo-hint">
-        Tip: Bookmark with <strong>?hub=URL&amp;token=TOKEN</strong> to auto-configure a Windows kiosk display. Say <strong>“show me on hub”</strong> after any Alexa query, or <strong>“close hub”</strong> to dismiss.
-      </div>
-    </div>
   </div>
 
   <script>
@@ -4319,18 +4179,13 @@
       const hubLightbox = document.getElementById("hubLightbox");
       const hubLightboxImg = document.getElementById("hubLightboxImg");
       const hubLightboxCap = document.getElementById("hubLightboxCap");
-      const hubModal = document.getElementById("hubModal");
-      const hubConnNote = document.getElementById("hubConnNote");
-      const hubUrlInput = document.getElementById("hubUrlInput");
-      const hubTokenInput = document.getElementById("hubTokenInput");
-      const hubDismissSelect = document.getElementById("hubDismissSelect");
-      const hubChimeCheck = document.getElementById("hubChimeCheck");
-      const hubHistoryList = document.getElementById("hubHistoryList");
 
+      const DEFAULT_HUB_URL = "https://alexa-gemini.dukeindustries7.workers.dev";
       let hubCfg = Object.assign(
-        { url: "https://alexa-gemini.dukeindustries7.workers.dev", token: "", autoDismissSec: 90, chime: true },
+        { url: DEFAULT_HUB_URL, token: "", autoDismissSec: 90, chime: true },
         loadJSON(STORAGE_HUB_CFG, {}) || {}
       );
+      if (!hubCfg.url) hubCfg.url = DEFAULT_HUB_URL;
       let hubHistory = loadJSON(STORAGE_HUB_HISTORY, []);
       if (!Array.isArray(hubHistory)) hubHistory = [];
       let hubDismissedId = loadJSON(STORAGE_HUB_DISMISSED, null);
@@ -4387,12 +4242,7 @@
         hubConnState = state;
         hubStatusBtn.dataset.state = state;
         hubStatusLabel.textContent = label;
-        hubConnNote.textContent = detail;
-        hubConnNote.className = "hub-status-note" + (
-          state === "live" ? " ok" :
-          state === "poll" ? " warn" :
-          state === "error" ? " err" : ""
-        );
+        hubStatusBtn.title = detail || "Alexa · Gemini Hub status";
       }
 
       function playHubChime() {
@@ -4432,32 +4282,6 @@
         }
         hubHistory = hubHistory.slice(0, 5);
         saveJSON(STORAGE_HUB_HISTORY, hubHistory);
-        if (hubModal.classList.contains("open")) {
-          renderHubHistory();
-        }
-      }
-
-      function renderHubHistory() {
-        if (!hubHistory.length) {
-          hubHistoryList.innerHTML = `<li class="todo-hint">No cards received yet.</li>`;
-          return;
-        }
-        hubHistoryList.innerHTML = hubHistory
-          .map((item) => {
-            const time = formatHubTimestamp(item.updatedAt || item.createdAt);
-            const meta = [item.category || "HUB", time].filter(Boolean).join(" · ");
-            return `<li><button class="city-opt" type="button" data-card-id="${esc(item.id)}"><span>${esc(item.title || item.query || "Hub Card")}</span><small>${esc(meta)}</small></button></li>`;
-          })
-          .join("");
-        hubHistoryList.querySelectorAll("[data-card-id]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const found = hubHistory.find((c) => c.id === btn.dataset.cardId);
-            if (found) {
-              setHubModal(false);
-              openHubCard(found, { fromHistory: true });
-            }
-          });
-        });
       }
 
       function buildHubWorkspaceHtml(card) {
@@ -4918,84 +4742,6 @@
         }
       }
 
-      async function syncHubHistoryFromServer() {
-        if (!hubCfg.url) return;
-        try {
-          const res = await fetchHubApi("/hub/history");
-          if (!res.ok) return;
-          const data = await res.json();
-          if (Array.isArray(data.items) && data.items.length) {
-            hubHistory = data.items.slice(0, 5);
-            saveJSON(STORAGE_HUB_HISTORY, hubHistory);
-            renderHubHistory();
-          }
-        } catch {
-          // Keep cached local history.
-        }
-      }
-
-      function setHubModal(open) {
-        hubModal.classList.toggle("open", open);
-        if (open) {
-          hubUrlInput.value = hubCfg.url || "";
-          hubTokenInput.value = hubCfg.token || "";
-          hubDismissSelect.value = String(hubCfg.autoDismissSec ?? 90);
-          hubChimeCheck.checked = hubCfg.chime !== false;
-          renderHubHistory();
-          syncHubHistoryFromServer();
-        }
-      }
-
-      function buildDemoHubCard() {
-        const demoSvg = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
-            <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11152a"/><stop offset="1" stop-color="#2c1d3e"/></linearGradient></defs>
-            <rect width="640" height="400" fill="url(#bg)"/>
-            <circle cx="110" cy="70" r="2" fill="#fff0cc"/><circle cx="520" cy="90" r="2" fill="#fff0cc"/><circle cx="480" cy="240" r="1.5" fill="#e89977"/><circle cx="170" cy="310" r="2" fill="#fff0cc"/>
-            <ellipse cx="320" cy="210" rx="190" ry="44" fill="none" stroke="#e89977" stroke-width="18" opacity="0.88"/>
-            <ellipse cx="320" cy="210" rx="190" ry="44" fill="none" stroke="#fff0cc" stroke-width="5" opacity="0.9"/>
-            <circle cx="320" cy="200" r="96" fill="#f4b952" opacity="0.28"/>
-            <circle cx="320" cy="200" r="68" fill="#080a12" stroke="#f4b952" stroke-width="6"/>
-            <text x="320" y="362" font-family="monospace" font-size="18" font-weight="700" fill="#fff0cc" text-anchor="middle" letter-spacing="2">EVENT HORIZON · PREVIEW</text>
-          </svg>`
-        );
-        return {
-          id: "demo-preview-card",
-          rev: 2,
-          isDemo: true,
-          status: "ready",
-          kind: "query",
-          category: "GEMINI HUB · TEST",
-          title: "How Black Holes Work",
-          query: "Explain black holes and show me on hub",
-          spokenAnswer: "A black hole is a region of space where gravity is so intense that nothing, not even light, can escape once it crosses the event horizon.",
-          summary: "When a massive star collapses at the end of its life, its mass packs into an extraordinarily dense point. Around it forms the event horizon—a one-way boundary warped so steeply by gravity that escape velocity exceeds the speed of light.",
-          keyFacts: [
-            { label: "Boundary", value: "Event Horizon" },
-            { label: "Core", value: "Singularity" },
-            { label: "Glowing Ring", value: "Accretion Disk" },
-          ],
-          sections: [
-            {
-              heading: "Why You Can See One",
-              body: "Although the center is pitch black, superheated gas swirling around it glows intensely across radio and X-ray wavelengths.",
-              bullets: [
-                "First imaged directly by the Event Horizon Telescope (M87*) in 2019.",
-                "Milky Way's central black hole, Sagittarius A*, weighs ~4 million suns.",
-              ],
-            },
-          ],
-          images: [
-            { url: demoSvg, caption: "Stylized event horizon illustration", source: "Offline Preview", sourceUrl: "" },
-          ],
-          sources: [
-            { title: "NASA — Black Holes", url: "https://science.nasa.gov/universe/black-holes/" },
-          ],
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-      }
-
       function applyHubUrlParams() {
         try {
           const params = new URLSearchParams(window.location.search);
@@ -5022,11 +4768,6 @@
         }
       }
 
-      hubStatusBtn.addEventListener("click", () => setHubModal(true));
-      document.getElementById("closeHubModalBtn").addEventListener("click", () => setHubModal(false));
-      hubModal.addEventListener("click", (e) => {
-        if (e.target === hubModal) setHubModal(false);
-      });
       hubCloseBtn.addEventListener("click", () => closeHubPopup(true));
       hubPopupBackdrop.addEventListener("click", (e) => {
         if (e.target === hubPopupBackdrop) closeHubPopup(true);
@@ -5040,43 +4781,6 @@
       hubDialog.addEventListener("mouseleave", () => { hubHoverPaused = false; });
       hubLightbox.addEventListener("click", () => hubLightbox.classList.remove("open"));
 
-      document.getElementById("hubSaveBtn").addEventListener("click", () => {
-        const cleanUrl = normalizeHubBaseUrl(hubUrlInput.value);
-        if (hubUrlInput.value.trim() && !cleanUrl) {
-          setHubConnStatus("error", "HUB ERR", "Please enter a valid https:// Cloudflare Worker URL.");
-          return;
-        }
-        hubCfg = {
-          url: cleanUrl,
-          token: hubTokenInput.value.trim(),
-          autoDismissSec: Number(hubDismissSelect.value) || 0,
-          chime: hubChimeCheck.checked,
-        };
-        saveJSON(STORAGE_HUB_CFG, hubCfg);
-        connectHubSync();
-      });
-      document.getElementById("hubTestBtn").addEventListener("click", () => {
-        setHubModal(false);
-        openHubCard(buildDemoHubCard(), { silent: false });
-      });
-      document.getElementById("hubReopenBtn").addEventListener("click", () => {
-        if (hubHistory.length > 0) {
-          setHubModal(false);
-          openHubCard(hubHistory[0], { fromHistory: true });
-        } else {
-          setHubConnStatus(hubConnState, hubStatusLabel.textContent, "No hub cards saved yet — try Test Popup or ask Alexa with “show me on hub”.");
-        }
-      });
-      document.getElementById("hubClearBtn").addEventListener("click", () => {
-        hubCfg.url = "";
-        hubCfg.token = "";
-        saveJSON(STORAGE_HUB_CFG, hubCfg);
-        hubUrlInput.value = "";
-        hubTokenInput.value = "";
-        stopHubSync();
-        setHubConnStatus("off", "HUB", "Disconnected. Paste your Worker URL anytime to reconnect.");
-      });
-
       document.getElementById("micBtn").addEventListener("click", startListening);
       document.getElementById("demoVoiceBtn").addEventListener("click", runVoiceDemo);
       document.addEventListener("keydown", (e) => {
@@ -5087,10 +4791,6 @@
           }
           if (hubPopupBackdrop.classList.contains("open")) {
             closeHubPopup(true);
-            return;
-          }
-          if (hubModal.classList.contains("open")) {
-            setHubModal(false);
             return;
           }
           document.getElementById("voiceBubble").classList.remove("visible");
