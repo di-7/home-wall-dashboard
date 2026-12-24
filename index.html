@@ -1226,9 +1226,9 @@
        ============================================================ */
     .scene-location-row {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
       padding-bottom: 2px;
     }
 
@@ -1238,17 +1238,19 @@
       gap: 8px;
     }
 
-    .scene-location-row .hud-date-chip {
+    .scene-location-row .hud-temp-btn {
       background: var(--panel-card);
       border: 2px solid var(--panel-line);
-      color: var(--panel-muted);
-      font-size: 0.64rem;
+      border-bottom: 2px solid var(--accent);
+      padding: 2px 8px;
+      font-size: clamp(0.84rem, 1.3vw, 1rem);
+      line-height: 1.2;
     }
 
     .tracker-footer {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 10px;
       flex-wrap: wrap;
       padding-top: 9px;
@@ -1261,19 +1263,10 @@
       flex-wrap: wrap;
       gap: 6px 12px;
       min-width: 0;
-      font-size: clamp(0.7rem, 1.05vw, 0.8rem);
+      font-size: clamp(0.72rem, 1.08vw, 0.82rem);
       font-weight: 700;
       color: var(--panel-text);
       letter-spacing: 0.02em;
-    }
-
-    .tracker-weather .hud-temp-btn {
-      background: var(--panel-card);
-      border: 2px solid var(--panel-line);
-      border-bottom: 2px solid var(--accent);
-      padding: 2px 7px;
-      font-size: clamp(0.78rem, 1.2vw, 0.9rem);
-      line-height: 1.2;
     }
 
     .tracker-meta-item {
@@ -1290,22 +1283,26 @@
     }
 
     .live-status-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 14px;
+      z-index: 45;
       appearance: none;
       font-family: var(--pixel-font);
-      font-size: 0.68rem;
+      font-size: 0.7rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      padding: 4px 9px;
-      background: var(--panel-card);
+      padding: 6px 11px;
+      background: var(--frame-bg);
       border: 2px solid var(--panel-line);
       color: var(--panel-text);
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       cursor: pointer;
       flex-shrink: 0;
-      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
       transition: border-color 140ms, background-color 140ms, transform 80ms;
     }
 
@@ -2004,8 +2001,8 @@
           <div class="scene-location-row">
             <button class="hud-place-btn" id="hudPlaceBtn" type="button" title="Click to change city or use GPS">
               <span id="hudPlace">Set City</span>
-              <span class="hud-date-chip" id="hudDateChip">Thu, Dec 24</span>
             </button>
+            <button class="hud-temp-btn" id="hudTempBtn" type="button" title="Toggle °C / °F">--°</button>
           </div>
 
           <div class="timeline-wrap" id="timelineWrap" aria-label="24-hour day scrubber">
@@ -2024,15 +2021,10 @@
 
           <div class="tracker-footer">
             <div class="tracker-weather">
-              <button class="hud-temp-btn" id="hudTempBtn" type="button" title="Toggle °C / °F">--°</button>
               <span class="tracker-meta-item" id="hudCondition">Loading weather…</span>
               <span class="tracker-meta-item muted" id="hudHL">H --° · L --°</span>
               <span class="tracker-meta-item muted" id="hudSun">↑ -- · ↓ --</span>
             </div>
-            <button class="live-status-btn" id="liveStatusBtn" type="button" data-state="warn" title="View Alexa &amp; Weather connection status">
-              <span class="hub-dot" aria-hidden="true"></span>
-              <span id="liveStatusLabel">LIVE</span>
-            </button>
           </div>
         </div>
       </section>
@@ -2118,6 +2110,12 @@
 
     <div class="mic-caption" id="micCaption">Tap &amp; Speak</div>
   </div>
+
+  <!-- SINGLE UNIFIED LIVE STATUS (BOTTOM-RIGHT OF PAGE) -->
+  <button class="live-status-btn" id="liveStatusBtn" type="button" data-state="warn" title="View Alexa &amp; Weather connection status">
+    <span class="hub-dot" aria-hidden="true"></span>
+    <span id="liveStatusLabel">LIVE</span>
+  </button>
 
   <!-- RETRO PIXEL WEATHER & CITY PICKER MODAL -->
   <div class="modal-backdrop" id="cityModal" role="dialog" aria-modal="true" aria-label="Weather location settings">
@@ -3359,9 +3357,7 @@
         ctx.putImageData(imgData, 0, 0);
 
         // Update live weather HUD
-        const dateLabel = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
         const dispH = getDisplayHour();
-        document.getElementById("hudDateChip").textContent = dateLabel;
         document.getElementById("hudPlace").textContent = weatherLoc?.name || "Set City";
 
         if (weatherData?.current) {
