@@ -678,7 +678,7 @@
       flex-direction: column;
       gap: 7px;
       flex: 1;
-      max-height: 204px;
+      max-height: 300px;
       overflow-y: auto;
       padding-right: 4px;
       scrollbar-width: thin;
@@ -1428,6 +1428,119 @@
       flex-wrap: wrap;
     }
 
+    /* Compact Glanceable Today Card (opens full calendar modal) */
+    .today-card {
+      cursor: pointer;
+      gap: 10px;
+      transition: background-color 850ms var(--step-ease), border-color 180ms;
+    }
+
+    .today-card:hover {
+      border-color: var(--accent);
+    }
+
+    .today-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .today-weekday {
+      font-size: clamp(0.82rem, 1.3vw, 0.98rem);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .today-open-hint {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--panel-muted);
+      border: 2px solid var(--panel-line);
+      padding: 2px 6px;
+      background: var(--panel-card);
+    }
+
+    .today-card:hover .today-open-hint {
+      border-color: var(--accent);
+      color: var(--panel-text);
+    }
+
+    .today-date-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 2px 0 4px;
+    }
+
+    .today-day-num {
+      font-size: clamp(2.6rem, 4.4vw, 3.6rem);
+      font-weight: 700;
+      line-height: 0.95;
+      color: var(--panel-text);
+      text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+      letter-spacing: -0.02em;
+    }
+
+    .today-month-year {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .today-month {
+      font-size: clamp(1.05rem, 1.8vw, 1.35rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--panel-text);
+      line-height: 1.1;
+    }
+
+    .today-year {
+      font-size: clamp(0.82rem, 1.25vw, 0.98rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--panel-muted);
+      line-height: 1.1;
+    }
+
+    .today-events-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 9px;
+      border-top: 2px dashed var(--panel-line);
+      max-height: 112px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--event-color, #f4b952) var(--panel-card);
+    }
+
+    .today-empty {
+      font-size: 0.72rem;
+      color: var(--panel-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .cal-modal-box {
+      max-width: 460px;
+    }
+
+    .cal-modal-box .cal-cell {
+      height: 36px;
+      font-size: 0.88rem;
+    }
+
+    .cal-modal-box .cal-events {
+      max-height: 140px;
+    }
+
     /* Main Hub Popup Dialog */
     .hub-backdrop {
       position: fixed;
@@ -2046,24 +2159,24 @@
 
       <!-- RIGHT: RETRO PIXEL CALENDAR & TO-DO LIST -->
       <aside class="side-col">
-        <!-- Calendar -->
-        <section class="px-panel" aria-label="Monthly calendar">
-          <div class="panel-head">
-            <div class="panel-title">
-              <span id="calTitle">DEC 2026</span>
-            </div>
-            <div class="pill-group">
-              <button class="px-btn" id="calPrev" type="button" aria-label="Previous month">&lt;</button>
-              <button class="px-btn" id="calToday" type="button">Today</button>
-              <button class="px-btn" id="calNext" type="button" aria-label="Next month">&gt;</button>
+        <!-- Today Date & Events Card (click for full calendar modal) -->
+        <section class="px-panel today-card" id="todayCard" role="button" tabindex="0" aria-label="Today's date and events — click to open full calendar" title="Click to open full calendar">
+          <div class="today-card-top">
+            <span class="today-weekday" id="todayWeekday">THURSDAY</span>
+            <span class="today-open-hint">Calendar</span>
+          </div>
+
+          <div class="today-date-row">
+            <span class="today-day-num" id="todayDayNum">24</span>
+            <div class="today-month-year">
+              <span class="today-month" id="todayMonth">DECEMBER</span>
+              <span class="today-year" id="todayYear">2026</span>
             </div>
           </div>
 
-          <div class="cal-weekdays" id="calWeekdays"></div>
-          <div class="cal-grid" id="calGrid"></div>
-
-          <div class="cal-meta" id="calMeta"></div>
-          <div class="cal-events" id="calEvents"></div>
+          <div class="today-events-box" id="todayEventsBox">
+            <span class="today-empty">No events today</span>
+          </div>
         </section>
 
         <!-- To-Do List -->
@@ -2243,6 +2356,29 @@
         <button class="px-btn" id="statusRefreshWeatherBtn" type="button">Refresh Weather</button>
         <button class="px-btn active" id="statusOpenCityBtn" type="button">Change City</button>
       </div>
+    </div>
+  </div>
+
+  <!-- FULL MONTHLY CALENDAR POPUP MODAL -->
+  <div class="modal-backdrop" id="calendarModal" role="dialog" aria-modal="true" aria-label="Full monthly calendar">
+    <div class="px-modal cal-modal-box">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span id="calTitle">DEC 2026</span>
+        </div>
+        <div class="pill-group">
+          <button class="px-btn" id="calPrev" type="button" aria-label="Previous month">&lt;</button>
+          <button class="px-btn" id="calToday" type="button">Today</button>
+          <button class="px-btn" id="calNext" type="button" aria-label="Next month">&gt;</button>
+          <button class="px-btn" id="closeCalModalBtn" type="button" aria-label="Close calendar">×</button>
+        </div>
+      </div>
+
+      <div class="cal-weekdays" id="calWeekdays"></div>
+      <div class="cal-grid" id="calGrid"></div>
+
+      <div class="cal-meta" id="calMeta"></div>
+      <div class="cal-events" id="calEvents"></div>
     </div>
   </div>
 
@@ -3611,7 +3747,55 @@
         renderCalendar();
       }
 
+      const calendarModal = document.getElementById("calendarModal");
+
+      function setCalendarModal(open) {
+        if (!calendarModal) return;
+        calendarModal.classList.toggle("open", open);
+        if (open) renderCalendar();
+      }
+
+      function renderTodayCard() {
+        const now = new Date();
+        const todayKey = dateKey(now);
+        const weekdayEl = document.getElementById("todayWeekday");
+        const dayNumEl = document.getElementById("todayDayNum");
+        const monthEl = document.getElementById("todayMonth");
+        const yearEl = document.getElementById("todayYear");
+        const boxEl = document.getElementById("todayEventsBox");
+        if (!weekdayEl || !dayNumEl || !monthEl || !yearEl || !boxEl) return;
+
+        weekdayEl.textContent = now.toLocaleDateString(undefined, { weekday: "long" }).toUpperCase();
+        dayNumEl.textContent = String(now.getDate());
+        monthEl.textContent = now.toLocaleDateString(undefined, { month: "long" }).toUpperCase();
+        yearEl.textContent = String(now.getFullYear());
+
+        const todays = getEventsForDate(todayKey);
+        if (!todays.length) {
+          boxEl.innerHTML = `<span class="today-empty">No events today</span>`;
+          return;
+        }
+        boxEl.innerHTML = todays
+          .map((ev) => {
+            const badge = ev.time ? `<span class="cal-ev-time">${esc(ev.time)}</span>` : "";
+            return `
+              <div class="cal-ev-item" data-id="${esc(ev.id)}">
+                ${badge}
+                <span class="cal-ev-title" title="${esc(ev.title)}">${esc(ev.title)}</span>
+                <button class="cal-ev-del" type="button" aria-label="Delete event">×</button>
+              </div>`;
+          })
+          .join("");
+        boxEl.querySelectorAll(".cal-ev-item").forEach((row) => {
+          row.querySelector(".cal-ev-del").addEventListener("click", (e) => {
+            e.stopPropagation();
+            deleteEvent(row.dataset.id);
+          });
+        });
+      }
+
       function renderCalendar() {
+        renderTodayCard();
         const first = new Date(calYear, calMonth, 1);
         const startDay = first.getDay();
         const total = new Date(calYear, calMonth + 1, 0).getDate();
@@ -3699,12 +3883,32 @@
         return `<button class="${cls.join(" ")}" type="button" data-date="${k}">${num}${pip}${dot}</button>`;
       }
 
+      const todayCardEl = document.getElementById("todayCard");
+      todayCardEl.addEventListener("click", (e) => {
+        if (e.target.closest(".cal-ev-del")) return;
+        const t = new Date();
+        calYear = t.getFullYear();
+        calMonth = t.getMonth();
+        selectedDateKey = dateKey(t);
+        setCalendarModal(true);
+      });
+      todayCardEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          todayCardEl.click();
+        }
+      });
+      document.getElementById("closeCalModalBtn").addEventListener("click", () => setCalendarModal(false));
+      calendarModal.addEventListener("click", (e) => {
+        if (e.target === calendarModal) setCalendarModal(false);
+      });
+
       document.getElementById("todayEventBanner").addEventListener("click", () => {
         const t = new Date();
         calYear = t.getFullYear();
         calMonth = t.getMonth();
         selectedDateKey = dateKey(t);
-        renderCalendar();
+        setCalendarModal(true);
       });
 
       function renderTodos() {
@@ -5089,6 +5293,10 @@
           }
           if (statusModal.classList.contains("open")) {
             setStatusModal(false);
+            return;
+          }
+          if (calendarModal.classList.contains("open")) {
+            setCalendarModal(false);
             return;
           }
           document.getElementById("voiceBubble").classList.remove("visible");
