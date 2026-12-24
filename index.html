@@ -213,11 +213,11 @@
     /* Quick scene controls overlaid subtly bottom-right inside scene border */
     .scene-bar {
       background: var(--frame-bg);
-      padding: 14px 18px 16px;
+      padding: 11px 16px 13px;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      gap: 10px;
+      gap: 8px;
       position: relative;
       flex: 1;
       transition: background-color 850ms var(--step-ease);
@@ -225,7 +225,7 @@
 
     .timeline-wrap {
       position: relative;
-      padding-top: 38px;
+      padding-top: 28px;
       touch-action: none;
       cursor: ew-resize;
       user-select: none;
@@ -1219,29 +1219,112 @@
     }
 
     /* ============================================================
-       ALEXA · GEMINI HUB STATUS CHIP, POPUP DIALOG & SETTINGS
+       SCENE LOCATION HEADER, TRACKER WEATHER BAR & UNIFIED LIVE STATUS
        ============================================================ */
-    .hub-status-btn {
-      position: absolute;
-      top: 14px;
-      right: 16px;
-      z-index: 6;
+    .scene-location-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 2px;
+    }
+
+    .scene-location-row .hud-place-btn {
+      font-size: clamp(0.95rem, 1.8vw, 1.24rem);
+      text-shadow: none;
+      gap: 8px;
+    }
+
+    .scene-location-row .hud-date-chip {
+      background: var(--panel-card);
+      border: 2px solid var(--panel-line);
+      color: var(--panel-muted);
+      font-size: 0.64rem;
+    }
+
+    .tracker-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 9px;
+      border-top: 2px dashed var(--panel-line);
+    }
+
+    .tracker-weather {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      min-width: 0;
+      font-size: clamp(0.7rem, 1.05vw, 0.8rem);
+      font-weight: 700;
+      color: var(--panel-text);
+      letter-spacing: 0.02em;
+    }
+
+    .tracker-weather .hud-temp-btn {
+      background: var(--panel-card);
+      border: 2px solid var(--panel-line);
+      border-bottom: 2px solid var(--accent);
+      padding: 2px 7px;
+      font-size: clamp(0.78rem, 1.2vw, 0.9rem);
+      line-height: 1.2;
+    }
+
+    .tracker-meta-item {
+      color: var(--panel-text);
+      white-space: nowrap;
+    }
+
+    .tracker-meta-item.muted {
+      color: var(--panel-muted);
+    }
+
+    .tracker-meta-item strong {
+      color: var(--panel-text);
+    }
+
+    .live-status-btn {
+      appearance: none;
       font-family: var(--pixel-font);
       font-size: 0.68rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      padding: 4px 8px;
-      background: rgba(10, 14, 22, 0.62);
-      border: 2px solid rgba(255, 240, 204, 0.55);
+      padding: 4px 9px;
+      background: var(--panel-card);
+      border: 2px solid var(--panel-line);
       color: var(--panel-text);
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      cursor: default;
-      user-select: none;
-      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
-      transition: border-color 160ms, background-color 160ms;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+      transition: border-color 140ms, background-color 140ms, transform 80ms;
+    }
+
+    .live-status-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .live-status-btn:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .live-status-btn[data-state="live"] {
+      border-color: var(--ok);
+    }
+
+    .live-status-btn[data-state="warn"] {
+      border-color: #f4b952;
+    }
+
+    .live-status-btn[data-state="error"] {
+      border-color: var(--danger);
     }
 
     .hub-dot {
@@ -1251,22 +1334,85 @@
       flex-shrink: 0;
     }
 
-    .hub-status-btn[data-state="live"] .hub-dot {
+    .hub-dot[data-state="live"],
+    .live-status-btn[data-state="live"] .hub-dot {
       background: var(--ok);
       animation: pixBlink 1.8s steps(2, end) infinite;
     }
 
-    .hub-status-btn[data-state="poll"] .hub-dot {
+    .hub-dot[data-state="warn"],
+    .live-status-btn[data-state="warn"] .hub-dot {
       background: #f4b952;
       animation: pixBlink 1.2s steps(2, end) infinite;
     }
 
-    .hub-status-btn[data-state="error"] .hub-dot {
+    .hub-dot[data-state="error"],
+    .live-status-btn[data-state="error"] .hub-dot {
       background: var(--danger);
     }
 
-    .hub-status-btn[data-state="live"] {
-      border-color: var(--ok);
+    /* Unified Connected Status Modal */
+    .status-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .status-card {
+      background: var(--panel-card);
+      border: 2px solid var(--panel-line);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .status-card-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--panel-text);
+    }
+
+    .status-pill {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border: 2px solid var(--panel-line);
+      color: var(--panel-muted);
+      white-space: nowrap;
+    }
+
+    .status-pill[data-state="live"] { border-color: var(--ok); color: var(--ok); }
+    .status-pill[data-state="warn"] { border-color: #f4b952; color: #f4b952; }
+    .status-pill[data-state="error"] { border-color: var(--danger); color: var(--danger); }
+
+    .status-card-detail {
+      font-size: 0.74rem;
+      line-height: 1.4;
+      color: var(--panel-muted);
+      word-break: break-word;
+    }
+
+    .status-card-meta {
+      font-size: 0.66rem;
+      color: var(--panel-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     /* Main Hub Popup Dialog */
@@ -1827,11 +1973,12 @@
     }
 
     @media (max-width: 580px) {
-      .hub-status-btn {
-        top: 10px;
-        right: 10px;
-        font-size: 0.6rem;
-        padding: 3px 6px;
+      .tracker-footer {
+        gap: 8px;
+      }
+      .tracker-weather {
+        font-size: 0.66rem;
+        gap: 5px 8px;
       }
     }
   </style>
@@ -1846,32 +1993,20 @@
       <section class="scene-panel" aria-label="Living pixel landscape and clock">
         <div class="scene-viewport" id="sceneViewport" title="Tap the lake to ripple, or tap the cabin for chimney smoke">
           <canvas id="sceneCanvas" width="320" height="188"></canvas>
-
-          <div class="scene-hud-left">
-            <button class="hud-place-btn" id="hudPlaceBtn" type="button" title="Click to change city or use GPS">
-              <span id="hudPlace">Set City</span>
-              <span class="hud-date-chip" id="hudDateChip">Wed, Dec 23</span>
-            </button>
-            <div class="hud-condition">
-              <button class="hud-temp-btn" id="hudTempBtn" type="button" title="Toggle °C / °F">--°</button>
-              <span id="hudCondition">Loading weather…</span>
-              <span class="hud-live-dot" id="hudLiveBadge">LIVE</span>
-            </div>
-            <div class="hud-sub-meta" id="hudSubMeta">Connecting Open-Meteo…</div>
-          </div>
-
           <div class="scene-tip" id="sceneTip">Tap water to ripple · Drag bar below to scrub hours</div>
-          <div class="hub-status-btn" id="hubStatusBtn" role="status" aria-live="polite" data-state="off" title="Alexa · Gemini Hub status">
-            <span class="hub-dot" aria-hidden="true"></span>
-            <span id="hubStatusLabel">HUB</span>
-          </div>
           <button class="today-event-banner" id="todayEventBanner" type="button" hidden title="Jump to today's events"></button>
         </div>
 
         <div class="scene-bar">
+          <div class="scene-location-row">
+            <button class="hud-place-btn" id="hudPlaceBtn" type="button" title="Click to change city or use GPS">
+              <span id="hudPlace">Set City</span>
+              <span class="hud-date-chip" id="hudDateChip">Thu, Dec 24</span>
+            </button>
+          </div>
+
           <div class="timeline-wrap" id="timelineWrap" aria-label="24-hour day scrubber">
             <div class="timeline-cursor" id="timelineCursor">
-              <span class="cursor-time" id="cursorTime">10 am</span>
               <canvas class="cursor-icon" id="cursorIcon" width="16" height="16"></canvas>
             </div>
             <div class="bars-row" id="barsRow"></div>
@@ -1882,6 +2017,19 @@
               <span>6 pm</span>
               <span>11 pm</span>
             </div>
+          </div>
+
+          <div class="tracker-footer">
+            <div class="tracker-weather">
+              <button class="hud-temp-btn" id="hudTempBtn" type="button" title="Toggle °C / °F">--°</button>
+              <span class="tracker-meta-item" id="hudCondition">Loading weather…</span>
+              <span class="tracker-meta-item muted" id="hudHL">H --° · L --°</span>
+              <span class="tracker-meta-item muted" id="hudSun">↑ -- · ↓ --</span>
+            </div>
+            <button class="live-status-btn" id="liveStatusBtn" type="button" data-state="warn" title="View Alexa &amp; Weather connection status">
+              <span class="hub-dot" aria-hidden="true"></span>
+              <span id="liveStatusLabel">LIVE</span>
+            </button>
           </div>
         </div>
       </section>
@@ -2030,6 +2178,53 @@
     <button class="px-btn hub-lightbox-close" id="hubLightboxClose" type="button" aria-label="Close expanded image">×</button>
     <img id="hubLightboxImg" src="" alt="" />
     <div class="hub-lightbox-cap" id="hubLightboxCap"></div>
+  </div>
+
+  <!-- UNIFIED CONNECTED STATUS MODAL (ALEXA & WEATHER) -->
+  <div class="modal-backdrop" id="statusModal" role="dialog" aria-modal="true" aria-label="Connected status">
+    <div class="px-modal">
+      <div class="panel-head">
+        <div class="panel-title">Connected Status</div>
+        <button class="px-btn" id="closeStatusModalBtn" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="status-list">
+        <section class="status-card">
+          <div class="status-card-head">
+            <div class="status-card-name">
+              <span class="hub-dot" id="statusAlexaDot" data-state="warn" aria-hidden="true"></span>
+              <span>Alexa · Gemini Hub</span>
+            </div>
+            <span class="status-pill" id="statusAlexaPill" data-state="warn">CONNECTING</span>
+          </div>
+          <div class="status-card-detail" id="statusAlexaDetail">Connecting to Cloudflare Worker…</div>
+          <div class="status-card-meta">
+            <span id="statusAlexaHost">alexa-gemini.dukeindustries7.workers.dev</span>
+            <span id="statusAlexaLast"></span>
+          </div>
+        </section>
+
+        <section class="status-card">
+          <div class="status-card-head">
+            <div class="status-card-name">
+              <span class="hub-dot" id="statusWeatherDot" data-state="warn" aria-hidden="true"></span>
+              <span>Weather (Open-Meteo)</span>
+            </div>
+            <span class="status-pill" id="statusWeatherPill" data-state="warn">LOADING</span>
+          </div>
+          <div class="status-card-detail" id="statusWeatherDetail">Fetching weather forecast…</div>
+          <div class="status-card-meta">
+            <span id="statusWeatherPlace">Detecting location…</span>
+            <span id="statusWeatherUpdated"></span>
+          </div>
+        </section>
+      </div>
+
+      <div class="pill-group" style="justify-content: flex-end;">
+        <button class="px-btn" id="statusRefreshWeatherBtn" type="button">Refresh Weather</button>
+        <button class="px-btn active" id="statusOpenCityBtn" type="button">Change City</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -3184,23 +3379,20 @@
           const lo = weatherData.hourly?.temperature_2m?.length
             ? Math.min(...weatherData.hourly.temperature_2m.slice(0, 24))
             : null;
+          document.getElementById("hudHL").textContent =
+            hi != null && lo != null ? `H ${fmtTemp(hi)} · L ${fmtTemp(lo)}` : "H --° · L --°";
+
           const srIso = weatherData.daily?.sunrise?.[0];
           const ssIso = weatherData.daily?.sunset?.[0];
-          const sunNote = targetKey === "night" || targetKey === "morning"
-            ? (srIso ? `Sunrise ${fmtIsoClock(srIso)}` : "")
-            : (ssIso ? `Sunset ${fmtIsoClock(ssIso)}` : "");
-          const hlNote = hi != null && lo != null ? `H ${fmtTemp(hi)} L ${fmtTemp(lo)}` : "";
-          document.getElementById("hudSubMeta").textContent =
-            [sunNote, hlNote].filter(Boolean).join(" · ") || "Live weather active";
+          const srTxt = srIso ? `↑ ${fmtIsoClock(srIso)}` : "↑ --";
+          const ssTxt = ssIso ? `↓ ${fmtIsoClock(ssIso)}` : "↓ --";
+          document.getElementById("hudSun").textContent = `${srTxt} · ${ssTxt}`;
         } else {
           document.getElementById("hudTempBtn").textContent = "--°";
           document.getElementById("hudCondition").textContent = weatherLoading ? "Loading weather…" : targetPal.label;
-          document.getElementById("hudSubMeta").textContent =
-            weatherError || "Tap city name to set your location";
+          document.getElementById("hudHL").textContent = "H --° · L --°";
+          document.getElementById("hudSun").textContent = "↑ -- · ↓ --";
         }
-
-        document.getElementById("hudLiveBadge").textContent =
-          scrubHour !== null ? "PREVIEW" : (sceneMode === "auto" ? "LIVE" : targetKey.toUpperCase());
 
         // Auto-refresh calendar & live today-event banner immediately when midnight passes
         const curTodayKey = dateKey(now);
@@ -3307,9 +3499,6 @@
         const cursor = document.getElementById("timelineCursor");
         const leftPct = ((activeHour + 0.5) / 24) * 100;
         cursor.style.left = `${leftPct}%`;
-        const hTemp = weatherData?.hourly?.temperature_2m?.[activeHour];
-        document.getElementById("cursorTime").textContent =
-          hTemp != null ? `${formatHourLabel(activeHour)} · ${fmtTemp(hTemp)}` : formatHourLabel(activeHour);
         const iconType =
           (weatherData?.hourly && isHourRainy(activeHour) && scrubHour !== null)
             ? "rain"
@@ -3984,6 +4173,7 @@
           weatherLoading = false;
           renderTimeline();
           updateWeatherModalStats();
+          if (typeof updateUnifiedLiveStatus === "function") updateUnifiedLiveStatus();
         }
       }
 
@@ -4163,8 +4353,19 @@
       const STORAGE_HUB_HISTORY = "pixel_home_hub_history_v1";
       const STORAGE_HUB_DISMISSED = "pixel_home_hub_dismissed_v1";
 
-      const hubStatusBtn = document.getElementById("hubStatusBtn");
-      const hubStatusLabel = document.getElementById("hubStatusLabel");
+      const liveStatusBtn = document.getElementById("liveStatusBtn");
+      const liveStatusLabel = document.getElementById("liveStatusLabel");
+      const statusModal = document.getElementById("statusModal");
+      const statusAlexaDot = document.getElementById("statusAlexaDot");
+      const statusAlexaPill = document.getElementById("statusAlexaPill");
+      const statusAlexaDetail = document.getElementById("statusAlexaDetail");
+      const statusAlexaHost = document.getElementById("statusAlexaHost");
+      const statusAlexaLast = document.getElementById("statusAlexaLast");
+      const statusWeatherDot = document.getElementById("statusWeatherDot");
+      const statusWeatherPill = document.getElementById("statusWeatherPill");
+      const statusWeatherDetail = document.getElementById("statusWeatherDetail");
+      const statusWeatherPlace = document.getElementById("statusWeatherPlace");
+      const statusWeatherUpdated = document.getElementById("statusWeatherUpdated");
       const hubPopupBackdrop = document.getElementById("hubPopupBackdrop");
       const hubDialog = document.getElementById("hubDialog");
       const hubPopupCat = document.getElementById("hubPopupCat");
@@ -4238,11 +4439,74 @@
         return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       }
 
+      let hubConnLabel = "CONNECTING";
+      let hubConnDetail = "Connecting to Cloudflare Worker…";
+
+      function getWeatherStatusInfo() {
+        if (weatherLoading && !weatherData) {
+          return { state: "warn", pill: "LOADING", detail: "Fetching live forecast from Open-Meteo…" };
+        }
+        if (weatherError && weatherData) {
+          return { state: "warn", pill: "CACHED", detail: weatherError };
+        }
+        if (weatherError) {
+          return { state: "error", pill: "ERROR", detail: weatherError };
+        }
+        if (weatherData?.current) {
+          return { state: "live", pill: "LIVE", detail: "Connected to Open-Meteo forecast (refreshes every 15 min)." };
+        }
+        return { state: "warn", pill: "WAITING", detail: "Waiting for location to load weather." };
+      }
+
+      function updateUnifiedLiveStatus() {
+        const alexaState =
+          hubConnState === "live" ? "live" :
+          hubConnState === "error" || hubConnState === "off" ? "error" : "warn";
+        const w = getWeatherStatusInfo();
+
+        let overall = "live";
+        if (alexaState === "error" || w.state === "error") overall = "error";
+        else if (alexaState === "warn" || w.state === "warn") overall = "warn";
+
+        liveStatusBtn.dataset.state = overall;
+        liveStatusLabel.textContent = "LIVE";
+
+        statusAlexaDot.dataset.state = alexaState;
+        statusAlexaPill.dataset.state = alexaState;
+        statusAlexaPill.textContent = hubConnLabel;
+        statusAlexaDetail.textContent = hubConnDetail;
+        try {
+          statusAlexaHost.textContent = new URL(normalizeHubBaseUrl(hubCfg.url)).hostname;
+        } catch {
+          statusAlexaHost.textContent = "Not configured";
+        }
+        const lastCard = hubHistory[0];
+        statusAlexaLast.textContent = lastCard
+          ? `Last card: ${formatHubTimestamp(lastCard.updatedAt || lastCard.createdAt)}`
+          : "No cards yet";
+
+        statusWeatherDot.dataset.state = w.state;
+        statusWeatherPill.dataset.state = w.state;
+        statusWeatherPill.textContent = w.pill;
+        statusWeatherDetail.textContent = w.detail;
+        statusWeatherPlace.textContent = weatherLoc
+          ? `${weatherLoc.name} (${weatherLoc.lat.toFixed(2)}, ${weatherLoc.lon.toFixed(2)})`
+          : "Location not set";
+        statusWeatherUpdated.textContent = weatherFetchedAt
+          ? `Updated: ${new Date(weatherFetchedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+          : "";
+      }
+
+      function setStatusModal(open) {
+        statusModal.classList.toggle("open", open);
+        if (open) updateUnifiedLiveStatus();
+      }
+
       function setHubConnStatus(state, label, detail) {
         hubConnState = state;
-        hubStatusBtn.dataset.state = state;
-        hubStatusLabel.textContent = label;
-        hubStatusBtn.title = detail || "Alexa · Gemini Hub status";
+        hubConnLabel = state === "live" ? "LIVE" : state === "poll" ? (label === "HUB…" ? "CONNECTING" : "POLLING") : state === "error" ? "ERROR" : "OFFLINE";
+        hubConnDetail = detail || "Alexa · Gemini Hub status";
+        updateUnifiedLiveStatus();
       }
 
       function playHubChime() {
@@ -4780,6 +5044,19 @@
       hubDialog.addEventListener("mouseenter", () => { hubHoverPaused = true; });
       hubDialog.addEventListener("mouseleave", () => { hubHoverPaused = false; });
       hubLightbox.addEventListener("click", () => hubLightbox.classList.remove("open"));
+      liveStatusBtn.addEventListener("click", () => setStatusModal(true));
+      document.getElementById("closeStatusModalBtn").addEventListener("click", () => setStatusModal(false));
+      statusModal.addEventListener("click", (e) => {
+        if (e.target === statusModal) setStatusModal(false);
+      });
+      document.getElementById("statusRefreshWeatherBtn").addEventListener("click", () => {
+        fetchWeather(true);
+        updateUnifiedLiveStatus();
+      });
+      document.getElementById("statusOpenCityBtn").addEventListener("click", () => {
+        setStatusModal(false);
+        setCityModal(true);
+      });
 
       document.getElementById("micBtn").addEventListener("click", startListening);
       document.getElementById("demoVoiceBtn").addEventListener("click", runVoiceDemo);
@@ -4791,6 +5068,10 @@
           }
           if (hubPopupBackdrop.classList.contains("open")) {
             closeHubPopup(true);
+            return;
+          }
+          if (statusModal.classList.contains("open")) {
+            setStatusModal(false);
             return;
           }
           document.getElementById("voiceBubble").classList.remove("visible");
