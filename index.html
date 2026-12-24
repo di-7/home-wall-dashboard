@@ -1541,6 +1541,92 @@
       max-height: 140px;
     }
 
+    /* Holidays & Festivals highlighting */
+    .cal-cell.has-holiday:not(.today) {
+      background: rgba(255, 138, 128, 0.16);
+      border-color: #ff8a80;
+    }
+
+    .cal-cell.has-festival:not(.today):not(.has-holiday) {
+      background: rgba(255, 183, 77, 0.15);
+      border-color: #ffb74d;
+    }
+
+    .cal-cell.has-holiday.selected:not(.today) {
+      background: #ff8a80;
+      color: #181014;
+      border-color: var(--panel-text);
+    }
+
+    .cal-cell.has-festival.selected:not(.today):not(.has-holiday) {
+      background: #ffb74d;
+      color: #18120c;
+      border-color: var(--panel-text);
+    }
+
+    .cal-fest-pip {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 6px;
+      height: 6px;
+      background: #ffb74d;
+      border: 1px solid var(--panel-card);
+      pointer-events: none;
+    }
+
+    .cal-fest-pip.is-holiday {
+      background: #ff8a80;
+    }
+
+    .cal-cell.selected:not(.today) .cal-fest-pip {
+      background: #14120e;
+    }
+
+    .cal-ev-item.is-holiday {
+      border-color: #ff8a80;
+    }
+
+    .cal-ev-item.is-holiday .cal-ev-time {
+      background: #ff8a80;
+      color: #181014;
+    }
+
+    .cal-ev-item.is-festival {
+      border-color: #ffb74d;
+    }
+
+    .cal-ev-item.is-festival .cal-ev-time {
+      background: #ffb74d;
+      color: #18120c;
+    }
+
+    .cal-legend {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--panel-muted);
+      padding-top: 6px;
+      border-top: 2px dashed var(--panel-line);
+    }
+
+    .cal-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .cal-legend i {
+      width: 7px;
+      height: 7px;
+      display: inline-block;
+    }
+
     /* Main Hub Popup Dialog */
     .hub-backdrop {
       position: fixed;
@@ -2379,6 +2465,11 @@
 
       <div class="cal-meta" id="calMeta"></div>
       <div class="cal-events" id="calEvents"></div>
+      <div class="cal-legend">
+        <span><i style="background:#ff8a80"></i>Holiday</span>
+        <span><i style="background:#ffb74d"></i>Festival</span>
+        <span><i style="background:var(--event-color, #f4b952)"></i>Event</span>
+      </div>
     </div>
   </div>
 
@@ -3714,29 +3805,165 @@
       const WDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
       document.getElementById("calWeekdays").innerHTML = WDAYS.map((w) => `<div class="cal-wd">${w}</div>`).join("");
 
+      /* Indian National Holidays & Major Festivals (fixed annual + verified 2026–2027 dates) */
+      const FIXED_HOLIDAYS = {
+        "01-01": [{ title: "New Year's Day", type: "holiday" }],
+        "01-13": [{ title: "Lohri", type: "festival" }],
+        "01-26": [{ title: "Republic Day", type: "holiday" }],
+        "04-14": [{ title: "Ambedkar Jayanti / Baisakhi", type: "holiday" }],
+        "05-01": [{ title: "Labour Day", type: "holiday" }],
+        "08-15": [{ title: "Independence Day", type: "holiday" }],
+        "09-05": [{ title: "Teachers' Day", type: "festival" }],
+        "10-02": [{ title: "Gandhi Jayanti", type: "holiday" }],
+        "11-14": [{ title: "Children's Day", type: "festival" }],
+        "12-25": [{ title: "Christmas Day", type: "holiday" }],
+      };
+
+      const YEARLY_HOLIDAYS = {
+        // 2026
+        "2026-01-14": [{ title: "Makar Sankranti / Pongal", type: "festival" }],
+        "2026-01-23": [{ title: "Vasant Panchami", type: "festival" }],
+        "2026-02-15": [{ title: "Maha Shivaratri", type: "festival" }],
+        "2026-03-03": [{ title: "Holika Dahan", type: "festival" }],
+        "2026-03-04": [{ title: "Holi", type: "holiday" }],
+        "2026-03-19": [{ title: "Chaitra Navratri / Gudi Padwa", type: "festival" }],
+        "2026-03-21": [{ title: "Eid-ul-Fitr", type: "holiday" }],
+        "2026-03-26": [{ title: "Ram Navami", type: "holiday" }],
+        "2026-03-31": [{ title: "Mahavir Jayanti", type: "holiday" }],
+        "2026-04-03": [{ title: "Good Friday", type: "holiday" }],
+        "2026-05-01": [{ title: "Buddha Purnima", type: "holiday" }],
+        "2026-05-27": [{ title: "Eid-ul-Zuha (Bakrid)", type: "holiday" }],
+        "2026-06-26": [{ title: "Muharram", type: "holiday" }],
+        "2026-07-16": [{ title: "Rath Yatra", type: "festival" }],
+        "2026-07-29": [{ title: "Guru Purnima", type: "festival" }],
+        "2026-08-26": [
+          { title: "Milad-un-Nabi", type: "holiday" },
+          { title: "Onam (Thiruvonam)", type: "festival" },
+        ],
+        "2026-08-28": [{ title: "Raksha Bandhan", type: "festival" }],
+        "2026-09-04": [{ title: "Janmashtami", type: "holiday" }],
+        "2026-09-14": [{ title: "Ganesh Chaturthi", type: "festival" }],
+        "2026-09-17": [{ title: "Vishwakarma Puja", type: "festival" }],
+        "2026-10-11": [{ title: "Sharad Navratri Begins", type: "festival" }],
+        "2026-10-19": [{ title: "Durga Ashtami", type: "festival" }],
+        "2026-10-20": [{ title: "Dussehra (Vijayadashami)", type: "holiday" }],
+        "2026-10-29": [{ title: "Karwa Chauth", type: "festival" }],
+        "2026-11-06": [{ title: "Dhanteras", type: "festival" }],
+        "2026-11-08": [{ title: "Diwali (Deepavali)", type: "holiday" }],
+        "2026-11-10": [{ title: "Govardhan Puja", type: "festival" }],
+        "2026-11-11": [{ title: "Bhai Dooj", type: "festival" }],
+        "2026-11-15": [{ title: "Chhath Puja", type: "festival" }],
+        "2026-11-24": [{ title: "Guru Nanak Jayanti", type: "holiday" }],
+        // 2027
+        "2027-01-15": [{ title: "Makar Sankranti / Pongal", type: "festival" }],
+        "2027-02-11": [{ title: "Vasant Panchami", type: "festival" }],
+        "2027-03-06": [{ title: "Maha Shivaratri", type: "festival" }],
+        "2027-03-10": [{ title: "Eid-ul-Fitr", type: "holiday" }],
+        "2027-03-21": [{ title: "Holika Dahan", type: "festival" }],
+        "2027-03-22": [{ title: "Holi", type: "holiday" }],
+        "2027-03-26": [{ title: "Good Friday", type: "holiday" }],
+        "2027-04-07": [{ title: "Chaitra Navratri / Gudi Padwa", type: "festival" }],
+        "2027-04-15": [{ title: "Ram Navami", type: "holiday" }],
+        "2027-04-19": [{ title: "Mahavir Jayanti", type: "holiday" }],
+        "2027-04-20": [{ title: "Hanuman Jayanti", type: "festival" }],
+        "2027-05-17": [{ title: "Eid-ul-Zuha (Bakrid)", type: "holiday" }],
+        "2027-05-20": [{ title: "Buddha Purnima", type: "holiday" }],
+        "2027-06-16": [{ title: "Muharram", type: "holiday" }],
+        "2027-07-05": [{ title: "Rath Yatra", type: "festival" }],
+        "2027-07-18": [{ title: "Guru Purnima", type: "festival" }],
+        "2027-08-15": [{ title: "Milad-un-Nabi", type: "holiday" }],
+        "2027-08-17": [{ title: "Raksha Bandhan", type: "festival" }],
+        "2027-08-25": [{ title: "Janmashtami", type: "holiday" }],
+        "2027-09-04": [{ title: "Ganesh Chaturthi", type: "festival" }],
+        "2027-09-12": [{ title: "Onam (Thiruvonam)", type: "festival" }],
+        "2027-09-30": [{ title: "Sharad Navratri Begins", type: "festival" }],
+        "2027-10-07": [{ title: "Durga Ashtami", type: "festival" }],
+        "2027-10-08": [{ title: "Maha Navami", type: "festival" }],
+        "2027-10-09": [{ title: "Dussehra (Vijayadashami)", type: "holiday" }],
+        "2027-10-18": [{ title: "Karwa Chauth", type: "festival" }],
+        "2027-10-27": [{ title: "Dhanteras", type: "festival" }],
+        "2027-10-28": [{ title: "Narak Chaturdashi", type: "festival" }],
+        "2027-10-29": [{ title: "Diwali (Deepavali)", type: "holiday" }],
+        "2027-10-30": [{ title: "Govardhan Puja", type: "festival" }],
+        "2027-10-31": [{ title: "Bhai Dooj", type: "festival" }],
+        "2027-11-04": [{ title: "Chhath Puja", type: "festival" }],
+        "2027-11-14": [{ title: "Guru Nanak Jayanti", type: "holiday" }],
+      };
+
+      function getHolidaysForDate(k) {
+        const mmdd = String(k || "").slice(5);
+        const list = [];
+        if (FIXED_HOLIDAYS[mmdd]) list.push(...FIXED_HOLIDAYS[mmdd]);
+        if (YEARLY_HOLIDAYS[k]) list.push(...YEARLY_HOLIDAYS[k]);
+        const seen = new Set();
+        return list.filter((item) => {
+          const key = item.title.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      }
+
       function getEventsForDate(k) {
         return events.filter((ev) => ev.date === k);
+      }
+
+      function buildDayItemsHtml(holidays, userEvents) {
+        const hHtml = holidays
+          .map((h) => {
+            const cls = h.type === "holiday" ? "is-holiday" : "is-festival";
+            const label = h.type === "holiday" ? "HOLIDAY" : "FESTIVAL";
+            return `
+              <div class="cal-ev-item ${cls}">
+                <span class="cal-ev-time">${label}</span>
+                <span class="cal-ev-title" title="${esc(h.title)}">${esc(h.title)}</span>
+              </div>`;
+          })
+          .join("");
+        const eHtml = userEvents
+          .map((ev) => {
+            const badge = ev.time ? `<span class="cal-ev-time">${esc(ev.time)}</span>` : "";
+            return `
+              <div class="cal-ev-item" data-id="${esc(ev.id)}">
+                ${badge}
+                <span class="cal-ev-title" title="${esc(ev.title)}">${esc(ev.title)}</span>
+                <button class="cal-ev-del" type="button" aria-label="Delete event">×</button>
+              </div>`;
+          })
+          .join("");
+        return hHtml + eHtml;
       }
 
       function renderTodayEventBanner() {
         const banner = document.getElementById("todayEventBanner");
         const tip = document.getElementById("sceneTip");
         const todayKey = dateKey(new Date());
+        const holidays = getHolidaysForDate(todayKey);
         const todays = getEventsForDate(todayKey);
+        const total = holidays.length + todays.length;
 
-        if (!todays.length) {
+        if (!total) {
           banner.hidden = true;
           tip.hidden = false;
           return;
         }
 
-        const first = todays[0];
-        const extra = todays.length > 1 ? `<span class="today-ev-more">+${todays.length - 1}</span>` : "";
-        const timePart = first.time ? `${esc(first.time)} · ` : "";
-        banner.innerHTML = `
-          <span class="today-ev-tag">TODAY</span>
-          <span class="today-ev-text">${timePart}${esc(first.title)}</span>
-          ${extra}`;
+        const extra = total > 1 ? `<span class="today-ev-more">+${total - 1}</span>` : "";
+        if (todays.length) {
+          const first = todays[0];
+          const timePart = first.time ? `${esc(first.time)} · ` : "";
+          banner.innerHTML = `
+            <span class="today-ev-tag">TODAY</span>
+            <span class="today-ev-text">${timePart}${esc(first.title)}</span>
+            ${extra}`;
+        } else {
+          const h = holidays[0];
+          const tag = h.type === "holiday" ? "HOLIDAY" : "FESTIVAL";
+          banner.innerHTML = `
+            <span class="today-ev-tag">${tag}</span>
+            <span class="today-ev-text">${esc(h.title)}</span>
+            ${extra}`;
+        }
         banner.hidden = false;
         tip.hidden = true;
       }
@@ -3770,23 +3997,14 @@
         monthEl.textContent = now.toLocaleDateString(undefined, { month: "long" }).toUpperCase();
         yearEl.textContent = String(now.getFullYear());
 
+        const holidays = getHolidaysForDate(todayKey);
         const todays = getEventsForDate(todayKey);
-        if (!todays.length) {
+        if (!holidays.length && !todays.length) {
           boxEl.innerHTML = `<span class="today-empty">No events today</span>`;
           return;
         }
-        boxEl.innerHTML = todays
-          .map((ev) => {
-            const badge = ev.time ? `<span class="cal-ev-time">${esc(ev.time)}</span>` : "";
-            return `
-              <div class="cal-ev-item" data-id="${esc(ev.id)}">
-                ${badge}
-                <span class="cal-ev-title" title="${esc(ev.title)}">${esc(ev.title)}</span>
-                <button class="cal-ev-del" type="button" aria-label="Delete event">×</button>
-              </div>`;
-          })
-          .join("");
-        boxEl.querySelectorAll(".cal-ev-item").forEach((row) => {
+        boxEl.innerHTML = buildDayItemsHtml(holidays, todays);
+        boxEl.querySelectorAll(".cal-ev-item[data-id]").forEach((row) => {
           row.querySelector(".cal-ev-del").addEventListener("click", (e) => {
             e.stopPropagation();
             deleteEvent(row.dataset.id);
@@ -3836,31 +4054,29 @@
           month: "short",
           day: "numeric"
         }).toUpperCase();
+        const dayHolidays = getHolidaysForDate(selectedDateKey);
         const dayEvents = getEventsForDate(selectedDateKey);
+        const totalItems = dayHolidays.length + dayEvents.length;
         const leftCount = todos.filter((t) => !t.done).length;
-        const rightMeta = dayEvents.length
-          ? `${dayEvents.length} EVENT${dayEvents.length === 1 ? "" : "S"}`
-          : `${leftCount} ACTIVE`;
+        const metaParts = [];
+        if (dayHolidays.length) {
+          const hasHol = dayHolidays.some((h) => h.type === "holiday");
+          metaParts.push(`${dayHolidays.length} ${hasHol ? "HOLIDAY" : "FESTIVAL"}${dayHolidays.length === 1 ? "" : "S"}`);
+        }
+        if (dayEvents.length) {
+          metaParts.push(`${dayEvents.length} EVENT${dayEvents.length === 1 ? "" : "S"}`);
+        }
+        const rightMeta = metaParts.length ? metaParts.join(" · ") : `${leftCount} ACTIVE`;
         document.getElementById("calMeta").innerHTML = `
           <span>${selectedDateKey === todayKey ? "TODAY · " : ""}${selLabel}</span>
           <span>${rightMeta}</span>`;
 
         const evBox = document.getElementById("calEvents");
-        if (!dayEvents.length) {
+        if (!totalItems) {
           evBox.innerHTML = "";
         } else {
-          evBox.innerHTML = dayEvents
-            .map((ev) => {
-              const badge = ev.time ? `<span class="cal-ev-time">${esc(ev.time)}</span>` : "";
-              return `
-                <div class="cal-ev-item" data-id="${esc(ev.id)}">
-                  ${badge}
-                  <span class="cal-ev-title" title="${esc(ev.title)}">${esc(ev.title)}</span>
-                  <button class="cal-ev-del" type="button" aria-label="Delete event">×</button>
-                </div>`;
-            })
-            .join("");
-          evBox.querySelectorAll(".cal-ev-item").forEach((row) => {
+          evBox.innerHTML = buildDayItemsHtml(dayHolidays, dayEvents);
+          evBox.querySelectorAll(".cal-ev-item[data-id]").forEach((row) => {
             row.querySelector(".cal-ev-del").addEventListener("click", () => deleteEvent(row.dataset.id));
           });
         }
@@ -3870,17 +4086,31 @@
 
       function makeCell(d, num, other, todayKey) {
         const k = dateKey(d);
+        const dayHolidays = getHolidaysForDate(k);
         const dayEvents = getEventsForDate(k);
         const cls = ["cal-cell"];
         if (other) cls.push("other");
         if (k === todayKey) cls.push("today");
         if (k === selectedDateKey) cls.push("selected");
+        const hasHoliday = dayHolidays.some((h) => h.type === "holiday");
+        const hasFestival = dayHolidays.length > 0 && !hasHoliday;
+        if (hasHoliday) cls.push("has-holiday");
+        else if (hasFestival) cls.push("has-festival");
         if (dayEvents.length) cls.push("has-event");
+
+        const tooltipParts = [
+          ...dayHolidays.map((h) => h.title),
+          ...dayEvents.map((e) => e.title),
+        ];
+        const titleAttr = tooltipParts.length ? ` title="${esc(tooltipParts.join(" · "))}"` : "";
         const dot = k === todayKey ? `<span class="cal-dot"></span>` : "";
+        const festPip = dayHolidays.length
+          ? `<span class="cal-fest-pip${hasHoliday ? " is-holiday" : ""}"></span>`
+          : "";
         const pip = dayEvents.length
           ? `<span class="cal-event-pip" title="${dayEvents.length} event(s)"></span>`
           : "";
-        return `<button class="${cls.join(" ")}" type="button" data-date="${k}">${num}${pip}${dot}</button>`;
+        return `<button class="${cls.join(" ")}" type="button" data-date="${k}"${titleAttr}>${num}${festPip}${pip}${dot}</button>`;
       }
 
       const todayCardEl = document.getElementById("todayCard");
