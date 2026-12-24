@@ -213,11 +213,11 @@
     /* Quick scene controls overlaid subtly bottom-right inside scene border */
     .scene-bar {
       background: var(--frame-bg);
-      padding: 11px 16px 13px;
+      padding: 8px 16px 10px;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      gap: 8px;
+      gap: 6px;
       position: relative;
       flex: 1;
       transition: background-color 850ms var(--step-ease);
@@ -225,7 +225,7 @@
 
     .timeline-wrap {
       position: relative;
-      padding-top: 28px;
+      padding-top: 26px;
       touch-action: none;
       cursor: ew-resize;
       user-select: none;
@@ -275,7 +275,7 @@
       grid-template-columns: repeat(24, minmax(0, 1fr));
       gap: 5px;
       align-items: end;
-      height: 76px;
+      height: 60px;
     }
 
     .t-bar {
@@ -1282,11 +1282,25 @@
       color: var(--panel-text);
     }
 
+    .page-bottom-bar {
+      position: relative;
+      z-index: 40;
+      width: 100%;
+      max-width: 1460px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .page-bottom-bar .mic-dock {
+      margin: 0 auto;
+    }
+
     .live-status-btn {
-      position: fixed;
-      right: 16px;
-      bottom: 14px;
-      z-index: 45;
+      justify-self: end;
+      align-self: center;
       appearance: none;
       font-family: var(--pixel-font);
       font-size: 0.7rem;
@@ -2071,8 +2085,10 @@
     </div>
   </main>
 
-  <!-- BOTTOM-CENTER PIXEL MICROPHONE DOCK -->
-  <div class="mic-dock">
+  <!-- PAGE BOTTOM BAR: CENTER MIC DOCK + BOTTOM-RIGHT LIVE STATUS -->
+  <footer class="page-bottom-bar">
+    <div aria-hidden="true"></div>
+    <div class="mic-dock">
     <div class="voice-bubble" id="voiceBubble" role="status" aria-live="polite">
       <span class="voice-text" id="voiceText"></span>
       <button class="px-btn" id="demoVoiceBtn" type="button" hidden>Demo</button>
@@ -2109,13 +2125,14 @@
     </div>
 
     <div class="mic-caption" id="micCaption">Tap &amp; Speak</div>
-  </div>
+    </div>
 
-  <!-- SINGLE UNIFIED LIVE STATUS (BOTTOM-RIGHT OF PAGE) -->
-  <button class="live-status-btn" id="liveStatusBtn" type="button" data-state="warn" title="View Alexa &amp; Weather connection status">
-    <span class="hub-dot" aria-hidden="true"></span>
-    <span id="liveStatusLabel">LIVE</span>
-  </button>
+    <!-- SINGLE UNIFIED LIVE STATUS (BOTTOM-RIGHT OF PAGE) -->
+    <button class="live-status-btn" id="liveStatusBtn" type="button" data-state="warn" title="View Alexa &amp; Weather connection status">
+      <span class="hub-dot" aria-hidden="true"></span>
+      <span id="liveStatusLabel">LIVE</span>
+    </button>
+  </footer>
 
   <!-- RETRO PIXEL WEATHER & CITY PICKER MODAL -->
   <div class="modal-backdrop" id="cityModal" role="dialog" aria-modal="true" aria-label="Weather location settings">
