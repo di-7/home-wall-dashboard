@@ -2982,11 +2982,9 @@
         r.setProperty("--accent", p.accent);
         r.setProperty("--accent-dark", p.accentDark);
         r.setProperty("--accent-ink", p.accentInk);
-        // Specialized event highlight distinct from the active sky accent
-        const evCol = key === "evening" || key === "morning" ? "#7fd1b9" : "#f4b952";
-        const evBg = key === "evening" || key === "morning"
-          ? "rgba(127, 209, 185, 0.18)"
-          : "rgba(244, 185, 82, 0.20)";
+        // Keep personal event highlight distinctly teal/mint across all themes (distinct from coral Holiday & saffron Festival)
+        const evCol = "#7fd1b9";
+        const evBg = "rgba(127, 209, 185, 0.18)";
         r.setProperty("--event-color", evCol);
         r.setProperty("--event-bg", evBg);
         r.setProperty("--event-ink", "#12151c");
